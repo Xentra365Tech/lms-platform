@@ -11,7 +11,7 @@ declare module "fastify" {
 const app = Fastify({ logger: true });
 app.decorateRequest("tenant", null);
 
-// Every request is tied to a school before any route runs.
+
 app.addHook("onRequest", async (req, reply) => {
   if (req.url === "/health") return;
   req.tenant = await resolveTenant(req);

@@ -1,7 +1,7 @@
 import type { FastifyRequest } from "fastify";
 import { DEFAULT_BRANDING, TENANT_HEADER, type TenantConfig } from "@lms/shared";
 
-// STUB: replace with a lookup in the control-plane database later.
+
 const DEV_TENANTS: TenantConfig[] = [
   {
     tenantId: "dev",
