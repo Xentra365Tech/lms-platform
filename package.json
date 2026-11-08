@@ -1,0 +1,11 @@
+{
+  "name": "lms-platform",
+  "private": true,
+  "packageManager": "pnpm@9.12.3",
+  "scripts": {
+    "dev:portal": "pnpm --filter @lms/portal dev",
+    "dev:api": "pnpm --filter @lms/api dev",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm -r build"
+  }
+}
