@@ -1,122 +1,52 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { Routes, Route } from "react-router-dom";
+import Layout from "./components/Layout.tsx";
+import LayoutNoSidebar from "./components/LayoutNoSidebar.tsx";
+import Dashboard from "./pages/Dashboard.tsx";
+import Students from "./pages/Students.tsx";
+import StudentProfile from "./pages/StudentProfile.tsx";
+import Enroll from "./pages/Enroll.tsx";
+import Enrollment from "./pages/Enrollment.tsx";
+import Staff from "./pages/Staff.tsx";
+import AddStaff from "./pages/AddStaff.tsx";
+import RoleAccess from "./pages/RoleAccess.tsx";
+import FeeOverview from "./pages/FeeOverview.tsx";
+import FeeStructure from "./pages/FeeStructure.tsx";
+import InvoiceDefaulters from "./pages/InvoiceDefaulters.tsx";
+import TransactionHistory from "./pages/TransactionHistory.tsx";
+import TimetableManager from "./pages/TimetableManager.tsx";
+import ExamReportCard from "./pages/ExamReportCard.tsx";
+import BroadcastAnnouncements from "./pages/BroadcastAnnouncements.tsx";
+import DocumentBuilder from "./pages/DocumentBuilder.tsx";
+import CreateTimetable from "./pages/CreateTimetable.tsx";
+import Placeholder from "./pages/Placeholder.tsx";
 
-function App() {
-  const [count, setCount] = useState(0)
-
+export default function App() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="students" element={<Students />} />
+        <Route path="students/:id" element={<StudentProfile />} />
+        <Route path="enrollment" element={<Enrollment />} />
+        <Route path="staff" element={<Staff />} />
+        <Route path="role-access" element={<RoleAccess />} />
+        <Route path="access-control" element={<RoleAccess />} />
+        <Route path="fee-management" element={<FeeOverview />} />
+        <Route path="fee-overview" element={<FeeOverview />} />
+        <Route path="fee-structure" element={<FeeStructure />} />
+        <Route path="invoices" element={<InvoiceDefaulters />} />
+        <Route path="transactions" element={<TransactionHistory />} />
+        <Route path="timetable" element={<TimetableManager />} />
+        <Route path="report-cards" element={<ExamReportCard />} />
+        <Route path="broadcast" element={<BroadcastAnnouncements />} />
+        <Route path="documents" element={<DocumentBuilder />} />
+        <Route path=":slug" element={<Placeholder />} />
+      </Route>
+      <Route element={<LayoutNoSidebar />}>
+        <Route path="enroll" element={<Enroll />} />
+        <Route path="add-staff" element={<AddStaff />} />
+        <Route path="create-timetable" element={<CreateTimetable />} />
+      </Route>
+    </Routes>
+  );
 }
-
-export default App
