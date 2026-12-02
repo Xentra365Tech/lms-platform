@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Download, ChevronLeft, ChevronRight, ChevronDown, Filter, CalendarDays, UserRound, ArrowLeftRight, CircleCheck, TriangleAlert, Mail, LockKeyhole } from "lucide-react";
-import Breadcrumb from "../components/Breadcrumb.tsx";
-import { useToast } from "../context/AppContext.tsx";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import { useToast } from "../../context/AppContext.tsx";
 
 const ROSTER = [
   { initials: "AS", name: "Adebayo Samuel O.", id: "MIS/2024/0142", arm: "SS 2B", pct: 88.4, grade: "GPA 3.85", gradeColor: "text-green-600", ledger: "Cleared (₦0.00)", cleared: true, status: "Promoted", sc: "bg-green-100 text-green-700" },

@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Clock, AlertCircle } from "lucide-react";
-import { useToast } from "../context/AppContext.tsx";
+import { useToast } from "../../context/AppContext.tsx";
 
 const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday"] as const;
 type Day = (typeof DAYS)[number];

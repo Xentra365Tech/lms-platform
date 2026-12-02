@@ -17,10 +17,10 @@ import {
   Settings,
   Trophy,
 } from "lucide-react";
-import Breadcrumb from "../components/Breadcrumb.tsx";
-import { useToast } from "../context/AppContext.tsx";
-import { downloadCSV } from "../utils";
-import { studentPhotos } from "../data/students.ts";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import { useToast } from "../../context/AppContext.tsx";
+import { downloadCSV } from "../../utils.ts";
+import { studentPhotos } from "../../data/students.ts";
 
 const STUDENTS = [
   { name:"Adebayo Samuel O.", cls:"SSS 2A", id:"MIS/2024/0142", dob:"14 May, 2011", blood:"O+", genotype:"AA", phone:"0803 123 4567", house:"JAGUAR HOUSE", houseColor:"bg-red-600", role:"HOUSE PREFECT", photo:studentPhotos[0] },

@@ -7,31 +7,56 @@ import { useToast } from "../context/AppContext.tsx";
 const sessions = ["2026/2027 Academic Session - Term 3", "2026/2027 Academic Session - Term 2", "2026/2027 Academic Session - Term 1", "2025/2026 Academic Session - Term 3"];
 const initialNotes = ["Mock WAEC/NECO registration closes in 8 days", "12 fee adjustments await bursar sign-off", "SMS batch to parents was delivered"];
 
-export default function Topbar({ sidebarOpen, onMenuClick }) {
+interface TopbarProps {
+  sidebarOpen: boolean;
+  onMenuClick: () => void;
+}
+
+export default function Topbar({ sidebarOpen, onMenuClick }: TopbarProps) {
   const nav = useNavigate();
   const location = useLocation();
   const isTeacher = location.pathname.startsWith("/teacher");
+  const isStudent = location.pathname.startsWith("/student");
   const toast = useToast();
   const headerRef = useRef<HTMLElement>(null);
   const [q, setQ] = useState("");
   const [session, setSession] = useState(sessions[0]);
   const [open, setOpen] = useState<string | null>(null);
   const [notes, setNotes] = useState(initialNotes);
-  const toggle = (k) => setOpen(open === k ? null : k);
+  const toggle = (k: string) => setOpen(open === k ? null : k);
 
   useEffect(() => {
-    const closeOnOutsidePointer = (e) => {
+    const closeOnOutsidePointer = (e: PointerEvent) => {
       if (!(e.target instanceof Node) || !headerRef.current?.contains(e.target)) setOpen(null);
     };
     document.addEventListener("pointerdown", closeOnOutsidePointer);
     return () => document.removeEventListener("pointerdown", closeOnOutsidePointer);
   }, []);
 
+  const userName = isTeacher ? "Mrs. Chioma Okafor" : isStudent ? "Samuel Adebayo" : "Jenny Wilson";
+  const userRole = isTeacher
+    ? "Mathematics & Physics"
+    : isStudent
+      ? "SSS 2A • Student Portal"
+      : "Chief Bursar & Administrator";
+
   return (
     <header ref={headerRef} className="sticky top-0 z-30 flex items-center gap-3 bg-white px-4 py-3.5 sm:gap-4 sm:px-6 print:hidden">
       {!sidebarOpen && <button className="icon-btn shrink-0" aria-label="Open navigation" onClick={onMenuClick}><Menu size={21} /></button>}
       <form className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border-[1.5px] border-slate-500 px-3.5 py-2.5 text-slate-500 sm:max-w-sm"
-        onSubmit={(e) => { e.preventDefault(); if (q.trim()) { nav(isTeacher ? `/teacher/gradebook?q=${encodeURIComponent(q.trim())}` : `/students?q=${encodeURIComponent(q.trim())}`); setQ(""); } }}>
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (q.trim()) {
+            nav(
+              isTeacher
+                ? `/teacher/gradebook?q=${encodeURIComponent(q.trim())}`
+                : isStudent
+                  ? `/student?q=${encodeURIComponent(q.trim())}`
+                  : `/students?q=${encodeURIComponent(q.trim())}`
+            );
+            setQ("");
+          }
+        }}>
         <Search size={16} />
         <input className="min-w-0 flex-1 bg-transparent text-ink outline-none" placeholder="Search" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
       </form>
@@ -65,15 +90,15 @@ export default function Topbar({ sidebarOpen, onMenuClick }) {
         </div>
         <div className="relative">
           <button className="flex items-center gap-2.5 text-left" onClick={() => toggle("user")}>
-            <img src={profile} alt={isTeacher ? "Mrs. Chioma Okafor" : "Jenny Wilson"} className="size-10 rounded-full object-cover" />
-            <div className="hidden leading-tight sm:block"><strong className="block">{isTeacher ? "Mrs. Chioma Okafor" : "Jenny Wilson"}</strong><span className="text-xs text-slate-500">{isTeacher ? "Mathematics & Physics" : "Chief Bursar & Administrator"}</span></div>
+            <img src={profile} alt={userName} className="size-10 rounded-full object-cover" />
+            <div className="hidden leading-tight sm:block"><strong className="block">{userName}</strong><span className="text-xs text-slate-500">{userRole}</span></div>
           </button>
           {open === "user" && (
             <div className="pop">
-              {isTeacher
-                ? <button className="pop-item" onClick={() => { setOpen(null); nav("/"); }}>Open admin portal</button>
-                : <button className="pop-item" onClick={() => { setOpen(null); nav("/teacher"); }}>Open teacher portal</button>}
-              <button className="pop-item" onClick={() => { setOpen(null); nav("/settings"); }}>Account settings</button>
+              <button className="pop-item" onClick={() => { setOpen(null); nav("/"); }}>Dev Portals Switcher</button>
+              <button className="pop-item" onClick={() => { setOpen(null); nav("/admin"); }}>Open admin portal</button>
+              <button className="pop-item" onClick={() => { setOpen(null); nav("/teacher"); }}>Open teacher portal</button>
+              <button className="pop-item" onClick={() => { setOpen(null); nav("/student"); }}>Open student portal</button>
               <button className="pop-item" onClick={() => { setOpen(null); toast("Signed out (demo only, no backend yet)"); }}>Sign out</button>
             </div>
           )}

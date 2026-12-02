@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Download, Search, Printer, Settings2, ClipboardList, CheckCircle2, Zap, BarChart3, FileText, LockKeyhole, UsersRound, School } from "lucide-react";
-import Breadcrumb from "../components/Breadcrumb.tsx";
-import { useToast } from "../context/AppContext.tsx";
-import { downloadCSV } from "../utils";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import { useToast } from "../../context/AppContext.tsx";
+import { downloadCSV } from "../../utils.ts";
 
 const GRADEBOOKS = [
   { cls:"SSS 2A", badge:"38 Active Enrolled", bc:"bg-blue-100 text-blue-700", teacher:"Mrs. C. Okafor", ti:"CO", assessment:["CA 40/40 Verified","Exam Approved VP"], assessColor:"text-green-600", mean:"82.1%", meanLabel:"Distinction", bursarCleared:"38 / 42", overdue:"4 Overdue Held", overColor:"text-orange-500", status:"Built & Ready (42)", sc:"bg-green-100 text-green-700", selected:true },

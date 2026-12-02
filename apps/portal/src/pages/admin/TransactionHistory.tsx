@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { Download, Search, ChevronDown, Calendar, X, ZoomIn, Landmark } from "lucide-react";
-import Breadcrumb from "../components/Breadcrumb.tsx";
-import { useToast } from "../context/AppContext.tsx";
-import StatusFooter from "../components/StatusFooter.tsx";
-import { downloadCSV } from "../utils";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import { useToast } from "../../context/AppContext.tsx";
+import StatusFooter from "../../components/StatusFooter.tsx";
+import { downloadCSV } from "../../utils.ts";
 
 const TXNS = [
   { ref:"TRX-PAY-9842011", date:"30 Sept 2026, 08:42 AM", name:"Adebayo Samuel", cls:"SSS 2A", parent:"Dr. Kunle Adebayo • 0803 123 4567", inv:"INV-2026-0891", channel:"Paystack Card", cc:"bg-blue-100 text-blue-700", status:"settled" },

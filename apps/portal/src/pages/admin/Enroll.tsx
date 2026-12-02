@@ -1,9 +1,9 @@
 import { useState, useRef, type ChangeEvent, type ChangeEventHandler, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Calendar, Upload, UserPlus, UsersRound } from "lucide-react";
-import Breadcrumb from "../components/Breadcrumb.tsx";
-import { useApp } from "../context/AppContext.tsx";
-import { CLASSES, levelOf, nextIds } from "../data/students.ts";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import { useApp } from "../../context/AppContext.tsx";
+import { CLASSES, levelOf, nextIds } from "../../data/students.ts";
 
 const STEPS = [
   { n: 1, label: "Personal details" },

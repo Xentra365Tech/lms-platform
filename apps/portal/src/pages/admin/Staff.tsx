@@ -1,12 +1,12 @@
 import { useState, useMemo } from "react";
 import { Download, UserPlus, Search, ChevronDown, Pencil, MoreVertical, Users, Zap, Calendar, Shield, BookOpen } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import Breadcrumb from "../components/Breadcrumb.tsx";
-import { useToast } from "../context/AppContext.tsx";
-import { downloadCSV } from "../utils";
-import { staffList, ROLE_BADGE } from "../data/staff.ts";
-import StaffDrawer from "../components/StaffDrawer.tsx";
-import Avatar from "../components/Avatar.tsx";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import { useToast } from "../../context/AppContext.tsx";
+import { downloadCSV } from "../../utils.ts";
+import { staffList, ROLE_BADGE } from "../../data/staff.ts";
+import StaffDrawer from "../../components/StaffDrawer.tsx";
+import Avatar from "../../components/Avatar.tsx";
 
 function StatCard({ label, value, sub, badge, badgeColor, icon: Icon }) {
   return (

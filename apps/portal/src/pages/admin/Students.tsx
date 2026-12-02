@@ -2,16 +2,16 @@ import { useEffect, useRef, useState, useMemo } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { useReactTable, getCoreRowModel, getFilteredRowModel, getSortedRowModel, getPaginationRowModel, flexRender, type RowSelectionState, type SortingState } from "@tanstack/react-table";
 import { Upload, Download, UserPlus, Search, Percent, UserCheck, ChevronDown, Pencil, MoreVertical, Award } from "lucide-react";
-import Badge from "../components/Badge.tsx";
-import Avatar from "../components/Avatar.tsx";
-import Breadcrumb from "../components/Breadcrumb.tsx";
-import StatCard, { Trend } from "../components/StatCard.tsx";
-import StudentForm from "../components/StudentForm.tsx";
-import { useApp } from "../context/AppContext.tsx";
-import { idToSlug, levelOf, nextIds, type Student } from "../data/students.ts";
-import { downloadCSV, parseCSV } from "../utils";
-import { PeopleIcon, RoleBasedIcon } from "../components/icons.tsx";
-import ProfileDrawer from "../components/ProfileDrawer.tsx";
+import Badge from "../../components/Badge.tsx";
+import Avatar from "../../components/Avatar.tsx";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import StatCard, { Trend } from "../../components/StatCard.tsx";
+import StudentForm from "../../components/StudentForm.tsx";
+import { useApp } from "../../context/AppContext.tsx";
+import { idToSlug, levelOf, nextIds, type Student } from "../../data/students.ts";
+import { downloadCSV, parseCSV } from "../../utils.ts";
+import { PeopleIcon, RoleBasedIcon } from "../../components/icons.tsx";
+import ProfileDrawer from "../../components/ProfileDrawer.tsx";
 
 const CHK = "size-[18px] cursor-pointer";
 function Checkbox({ checked, indeterminate = false, onChange, label }) {

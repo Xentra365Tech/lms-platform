@@ -5,12 +5,12 @@ import {
   Download, Wallet, GraduationCap, ListChecks, UserPlus, FileText,
   Megaphone, TrendingUp, AlertTriangle, Zap, MessageSquare, Radio, CalendarDays,
 } from "lucide-react";
-import StatCard from "../components/StatCard.tsx";
-import Badge from "../components/Badge.tsx";
-import Breadcrumb from "../components/Breadcrumb.tsx";
-import { TermFeeIcon, StaffRosterIcon } from "../components/icons.tsx";
-import { useToast } from "../context/AppContext.tsx";
-import { downloadCSV } from "../utils";
+import StatCard from "../../components/StatCard.tsx";
+import Badge from "../../components/Badge.tsx";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import { TermFeeIcon, StaffRosterIcon } from "../../components/icons.tsx";
+import { useToast } from "../../context/AppContext.tsx";
+import { downloadCSV } from "../../utils.ts";
 
 const toRows = (a) => a.map(([name, outstanding, exempt, collected]) => ({ name, outstanding, exempt, collected }));
 const sets = [

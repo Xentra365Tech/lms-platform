@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Download, ChevronRight, Calendar, RefreshCw, Megaphone, CircleCheck, Landmark } from "lucide-react";
-import Breadcrumb from "../components/Breadcrumb.tsx";
-import { useToast } from "../context/AppContext.tsx";
-import StatusFooter from "../components/StatusFooter.tsx";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import { useToast } from "../../context/AppContext.tsx";
+import StatusFooter from "../../components/StatusFooter.tsx";
 
 const CLASS_ROWS = [
   { name: "Senior Secondary 3 (SSS 3)", students: 209, pct: 91, collected: "₦62.1M", target: "₦68.2M", overdue: "₦6,100,000 Overdue (19 Students)", badge: "Top Performing", bc: "bg-green-100 text-green-700", bar: "bg-green-500", oc: "text-orange-500" },

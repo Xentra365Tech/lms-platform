@@ -3,8 +3,8 @@ import {
   Download, Search, ChevronDown, RefreshCw, BellRing, Mail, MessageSquare,
   Megaphone, Smartphone, AlignLeft, Link, Paperclip,
 } from "lucide-react";
-import Breadcrumb from "../components/Breadcrumb.tsx";
-import { useToast } from "../context/AppContext.tsx";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import { useToast } from "../../context/AppContext.tsx";
 
 const BROADCASTS = [
   { subject:"Term 1 Tuition Fee Second Notice", ref:"#BRD-9042", audience:"Parents of Defaulters", recipients:214, date:"28 Sept 2026", time:"09:30 AM", readPct:91, smsPct:99, channels:["portal","email","sms"] },

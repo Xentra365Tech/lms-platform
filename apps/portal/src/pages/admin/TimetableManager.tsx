@@ -4,9 +4,9 @@ import {
   Download, ChevronDown, CalendarDays, Building2, UserRoundCheck, Settings2,
   Utensils, MapPin, Plus, AlertTriangle,
 } from "lucide-react";
-import Breadcrumb from "../components/Breadcrumb.tsx";
-import { useToast } from "../context/AppContext.tsx";
-import StatusFooter from "../components/StatusFooter.tsx";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import { useToast } from "../../context/AppContext.tsx";
+import StatusFooter from "../../components/StatusFooter.tsx";
 
 const DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"];
 const DAY_SLOTS = [8, 8, 8, 8, 8];

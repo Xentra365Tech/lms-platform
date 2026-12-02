@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Search, CalendarDays, Copy, FileText, GraduationCap, Monitor, FlaskConical, Bot, Landmark, LockKeyhole } from "lucide-react";
-import Breadcrumb from "../components/Breadcrumb.tsx";
-import { useToast } from "../context/AppContext.tsx";
-import StatusFooter from "../components/StatusFooter.tsx";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import { useToast } from "../../context/AppContext.tsx";
+import StatusFooter from "../../components/StatusFooter.tsx";
 
 const FEE_ITEMS = [
   { icon: GraduationCap, name: "Tuition & Academic Support", desc: "Core classroom instruction, continuous…", classes: "All Classes (JSS 1 – SSS 3)", amount: "₦250,000.00", type: "mandatory", selected: true },

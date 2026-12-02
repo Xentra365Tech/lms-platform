@@ -9,10 +9,10 @@ import {
   FileText, ReceiptText, RefreshCw, BadgeCheck, PhoneCall,
   MessageCircle,
 } from "lucide-react";
-import Breadcrumb from "../components/Breadcrumb.tsx";
-import Avatar from "../components/Avatar.tsx";
-import { useApp, useToast } from "../context/AppContext.tsx";
-import { idToSlug } from "../data/students.ts";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import Avatar from "../../components/Avatar.tsx";
+import { useApp, useToast } from "../../context/AppContext.tsx";
+import { idToSlug } from "../../data/students.ts";
 
 const EXT = {
   "MIS/2024/0142": {

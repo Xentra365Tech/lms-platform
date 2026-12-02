@@ -5,8 +5,8 @@ import {
   Search, Pencil, LockKeyhole,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import Breadcrumb from "../components/Breadcrumb.tsx";
-import { useToast } from "../context/AppContext.tsx";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import { useToast } from "../../context/AppContext.tsx";
 
 const ROLES = [
   { label: "System Administrator", count: 4, icon: Shield },

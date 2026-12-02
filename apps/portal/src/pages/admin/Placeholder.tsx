@@ -1,6 +1,6 @@
 import { useParams, Link } from "react-router-dom";
 import { useState } from "react";
-import { useToast } from "../context/AppContext.tsx";
+import { useToast } from "../../context/AppContext.tsx";
 
 export default function Placeholder() {
   // Page flow: provide a useful mock workspace for routes whose backend module is not connected yet.

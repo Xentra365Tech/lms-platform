@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Download, Search, ChevronDown, X, Megaphone, UserRound, Phone, Mail, Smartphone, Send } from "lucide-react";
-import Breadcrumb from "../components/Breadcrumb.tsx";
-import { useToast } from "../context/AppContext.tsx";
-import StatusFooter from "../components/StatusFooter.tsx";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import { useToast } from "../../context/AppContext.tsx";
+import StatusFooter from "../../components/StatusFooter.tsx";
 
 const ROWS = [
   { i:"AI", name:"Abubakar Ibrahim", id:"MIS/2024/0091", cls:"JSS 3B", cc:"bg-indigo-100 text-brand", parent:"Mallam Yusuf Abubakar", phone:"0805 444 1122", email:"y.abubakar@gmail.com", inv:"INV-2026-0042", date:"02 Sept 2026", billed:"₦300,000", paid:"₦150,000", balance:"₦150,000", bc:"text-red-600", severity:"critical", days:28 },

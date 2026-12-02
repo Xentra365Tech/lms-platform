@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Calendar, Upload, UserPlus, BookOpen, Paperclip } from "lucide-react";
-import { useToast } from "../context/AppContext.tsx";
+import { useToast } from "../../context/AppContext.tsx";
 
 const STEPS = [
   { n: 1, label: "Personal & contact" },
