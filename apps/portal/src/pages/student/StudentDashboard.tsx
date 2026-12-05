@@ -1,287 +1,352 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ShieldCheck,
+  BookOpen,
   Calendar,
-  Plus,
-  GraduationCap,
-  MessageSquare,
-  Megaphone,
-  Archive,
+  FileText,
+  Video,
+  ClipboardCheck,
+  Award,
+  CheckCircle2,
+  ArrowRight,
+  Bell,
 } from "lucide-react";
 import Breadcrumb from "../../components/Breadcrumb.tsx";
-import { useToast } from "../../context/AppContext.tsx";
-import StudentSummaryRow from "../../components/student/StudentSummaryRow.tsx";
-import StudentThreadWorkspace, {
-  type StudentFacultyThread,
-  type FacultyDirectoryEntry,
-} from "../../components/student/StudentThreadWorkspace.tsx";
+import StudentProfileBanner from "../../components/student/StudentProfileBanner.tsx";
 import StudentGovernanceFooter from "../../components/student/StudentGovernanceFooter.tsx";
+import {
+  useStudentPortal,
+  MASTER_TIMETABLE,
+  TEACHER_MODULES,
+  TEACHER_VIDEOS,
+} from "../../context/StudentContext.tsx";
 
-const INITIAL_THREADS: StudentFacultyThread[] = [
+const SCHOOL_NOTICES = [
   {
-    id: "t-okafor",
-    initials: "CO",
-    name: "Mrs. Chioma Okafor",
-    badge: "Form Tutor",
-    department: "SSS 2A Form Master",
-    timeLabel: "10:50 AM",
-    preview: "Good morning Samuel! Yes, Dr. Alabi extended the Physics lab deadline to Friday.",
-    unread: true,
-    messages: [
-      {
-        id: "m1",
-        senderName: "Samuel Adebayo",
-        senderRole: "Student • SSS 2A",
-        timestamp: "10:42 AM",
-        isStudent: true,
-        body: "Good morning Mrs. Okafor, I wanted to confirm if our Physics Lab Report submission deadline was extended to Friday night?",
-      },
-      {
-        id: "m2",
-        senderName: "Mrs. Chioma Okafor",
-        senderRole: "Form Tutor",
-        timestamp: "10:50 AM",
-        isStudent: false,
-        body: "Good morning Samuel! Yes, Dr. Alabi extended the deadline to Friday at 11:59 PM to allow students adequate time to complete their error analysis and projectile velocity graphs in Science Lab 3.",
-      },
-      {
-        id: "m3",
-        senderName: "Mrs. Chioma Okafor",
-        senderRole: "Form Tutor",
-        timestamp: "10:51 AM",
-        isStudent: false,
-        body: "Here is the revised guideline document released this morning for your reference:",
-        attachment: {
-          filename: "Physics_Lab_Report_Guidelines_v2.pdf",
-          meta: "1.2 MB • Official Department Circular",
-        },
-      },
-    ],
+    id: "sn-1",
+    title: "Term 3 Continuous Assessment 2 Timetable",
+    tag: "Examination Registry",
+    date: "Today",
+    detail: "CA 2 begins next Monday across all registered subjects. Arrive 15 minutes early.",
   },
   {
-    id: "t-alabi",
-    initials: "FA",
-    name: "Dr. Femi Alabi",
-    badge: "Physics Teacher",
-    department: "Dept. of Natural Sciences",
-    timeLabel: "Yesterday",
-    preview: "Please bring your graph sheets and vernier caliper notes to Lab 3 tomorrow.",
-    messages: [
-      {
-        id: "a1",
-        senderName: "Dr. Femi Alabi",
-        senderRole: "Physics Teacher",
-        timestamp: "Yesterday • 03:15 PM",
-        isStudent: false,
-        body: "Please bring your graph sheets and vernier caliper notes to Science Lab 3 for tomorrow's practical session.",
-      },
-    ],
+    id: "sn-2",
+    title: "Subject Registration Verification Window",
+    tag: "Academic Office",
+    date: "2 days ago",
+    detail: "Ensure your core and elective subjects for this term are properly registered before Friday.",
   },
-  {
-    id: "t-lawal",
-    initials: "TL",
-    name: "Mr. T. Lawal",
-    badge: "Chemistry Teacher",
-    department: "SSS 2 Lab Head",
-    timeLabel: "04 Oct",
-    preview: "Titration apparatus checklist has been uploaded for next week's practical.",
-    messages: [
-      {
-        id: "l1",
-        senderName: "Mr. T. Lawal",
-        senderRole: "Chemistry Teacher",
-        timestamp: "04 Oct • 01:20 PM",
-        isStudent: false,
-        body: "Titration apparatus checklist has been uploaded for next week's practical assessment.",
-      },
-    ],
-  },
-  {
-    id: "c-exam",
-    initials: "EC",
-    name: "Term 3 Mid-Term Examination Timetable & Study Guide",
-    badge: "URGENT CIRCULAR",
-    department: "Office of the Vice Principal (Academics)",
-    timeLabel: "05 Oct 2026",
-    preview: "Official mid-term test schedule and approved examination room allocations.",
-    isUrgentCircular: true,
-    messages: [
-      {
-        id: "c1",
-        senderName: "Office of the Vice Principal",
-        senderRole: "Academic Registry",
-        timestamp: "05 Oct 2026",
-        isStudent: false,
-        body: "All SSS 2 students should review their subject room allocations and arrive 15 minutes before each Continuous Assessment paper.",
-      },
-    ],
-  },
-];
-
-const FACULTY_DIRECTORY: FacultyDirectoryEntry[] = [
-  { subject: "Further Mathematics", teacher: "Engr. B. Adeleke" },
-  { subject: "Biology & Life Sc.", teacher: "Mrs. P. Danjuma" },
-  { subject: "Technical Drawing", teacher: "Arch. K. Balogun" },
 ];
 
 export default function StudentDashboard() {
-  const toast = useToast();
-  const [threads, setThreads] = useState<StudentFacultyThread[]>(INITIAL_THREADS);
-  const [scopePill, setScopePill] = useState<"chats" | "broadcasts" | "timetable">("chats");
+  const { registeredSubjects, registeredIds, assignments } = useStudentPortal();
 
-  const handleSendMessage = (threadId: string, text: string) => {
-    setThreads((prev) =>
-      prev.map((t) =>
-        t.id === threadId
-          ? {
-              ...t,
-              preview: text,
-              timeLabel: "Just now",
-              messages: [
-                ...t.messages,
-                {
-                  id: `msg-${Date.now()}`,
-                  senderName: "Samuel Adebayo",
-                  senderRole: "Student • SSS 2A",
-                  timestamp: "Just now",
-                  isStudent: true,
-                  body: text,
-                },
-              ],
-            }
-          : t
-      )
-    );
-    toast("Message sent to faculty channel");
-  };
+  const totalScore = registeredSubjects.reduce(
+    (sum, s) => sum + s.ca1 + s.ca2 + s.exam,
+    0
+  );
+  const averageScore =
+    registeredSubjects.length > 0
+      ? (totalScore / registeredSubjects.length).toFixed(1)
+      : "0.0";
+
+  const pendingAssignments = assignments.filter((a) => a.status === "Pending");
+
+  const todayLessons = MASTER_TIMETABLE.filter(
+    (slot) => slot.day === "Monday" && registeredIds.includes(slot.subjectId)
+  ).map((slot) => ({
+    ...slot,
+    subject: registeredSubjects.find((s) => s.id === slot.subjectId),
+  }));
+
+  const recentModules = TEACHER_MODULES.filter((m) =>
+    registeredIds.includes(m.subjectId)
+  ).slice(0, 3);
+
+  const recentVideos = TEACHER_VIDEOS.filter((v) =>
+    registeredIds.includes(v.subjectId)
+  ).slice(0, 2);
 
   return (
     <div className="space-y-5 text-[#2D2D2D]">
       <Breadcrumb
-         trail={[
-          { label: "Student Portal & Academics", to: "/student" },
-          { label: "Student Dashboard & Faculty Updates" },
+        trail={[
+          { label: "Student Portal", to: "/student" },
+          { label: "Student Dashboard" },
         ]}
       />
 
-      {/* Page Header Row */}
+      {/* Header Row */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
-          <h1 className="text-2xl font-bold text-[#2D2D2D]">
-            Student Academic Hub &amp; Teacher Notices
-          </h1>
+          <h1 className="text-2xl font-bold text-[#2D2D2D]">Student Academic Dashboard</h1>
           <p className="mt-1 text-xs leading-relaxed text-[#757575]">
-            Communicate with form tutors and subject teachers, download class resources, and track
-            official academic circulars under institutional safeguarding governance.
+            Complete overview of your registered subjects, daily class schedule, assignments,
+            teacher modules, video lessons, and term grades.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => toast("NDPR & Student Safeguarding Policy verified")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E5EF] bg-white px-3.5 py-2 text-xs font-medium text-[#2D2D2D] hover:border-[#BD4FFC]"
-          >
-            <ShieldCheck className="h-4 w-4 text-[#615E83]" />
-            Safeguarding Policy
-          </button>
           <Link
-            to="/student/timetable"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E5EF] bg-white px-3.5 py-2 text-xs font-medium text-[#2D2D2D] hover:border-[#BD4FFC]"
+            to="/student/registration"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E5EF] bg-white px-3.5 py-2 text-xs font-semibold text-[#2D2D2D] hover:border-[#BD4FFC]"
           >
-            <Calendar className="h-4 w-4 text-[#615E83]" />
-            Class Timetable
+            <BookOpen className="h-4 w-4 text-[#3F01AD]" />
+            Manage Subjects
           </Link>
           <Link
-            to="/student/subjects"
+            to="/student/assessments"
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#BD4FFC] px-4 py-2 text-xs font-semibold text-white hover:opacity-95"
           >
-            <Plus className="h-4 w-4" />
-            Subjects &amp; Self-Tests
+            <ClipboardCheck className="h-4 w-4" />
+            Take Self-Test
           </Link>
         </div>
       </div>
 
-      {/* Active Student Scope Strip & Mode Tabs */}
-      <div className="space-y-3 rounded-lg border border-[#E5E5EF] bg-white p-4 shadow-[0_2px_6px_rgba(13,10,44,0.06)]">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="grid size-8 place-items-center rounded-lg bg-[#F0E5FC] text-[#3F01AD]">
-            <GraduationCap className="h-4 w-4" />
-          </span>
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-[#757575]">
-              ACTIVE STUDENT ACADEMIC PROFILE
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-bold text-[#2D2D2D]">Samuel Adebayo</span>
-              <span className="rounded bg-[#F0E5FC] px-2 py-0.5 text-[11px] font-semibold text-[#3F01AD]">
-                SSS 2A (MIS/2024/0142)
-              </span>
-              <span className="text-xs font-medium text-[#BD4FFC]">Term 3 • Science Arm</span>
+      <StudentProfileBanner />
+
+      {/* 4 KPI Summary Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-lg border border-[#E5E5EF] bg-white p-5 shadow-[0_2px_6px_rgba(13,10,44,0.08)]">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#757575]">
+                REGISTERED SUBJECTS
+              </p>
+              <p className="mt-2 text-2xl font-bold text-[#2D2D2D]">{registeredSubjects.length}</p>
+            </div>
+            <span className="grid size-10 place-items-center rounded-lg bg-[#F0E5FC] text-[#3F01AD]">
+              <BookOpen className="h-5 w-5" />
+            </span>
+          </div>
+          <p className="mt-3 text-xs text-[#757575]">Core &amp; stream electives active</p>
+        </div>
+
+        <div className="rounded-lg border border-[#E5E5EF] bg-white p-5 shadow-[0_2px_6px_rgba(13,10,44,0.08)]">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#757575]">
+                TERM ATTENDANCE
+              </p>
+              <p className="mt-2 text-2xl font-bold text-[#2D2D2D]">95.4%</p>
+            </div>
+            <span className="grid size-10 place-items-center rounded-lg bg-[#ECFDF3] text-[#2E7D32]">
+              <CheckCircle2 className="h-5 w-5" />
+            </span>
+          </div>
+          <p className="mt-3 text-xs text-[#2E7D32]">62 of 65 school days present</p>
+        </div>
+
+        <div className="rounded-lg border border-[#E5E5EF] bg-white p-5 shadow-[0_2px_6px_rgba(13,10,44,0.08)]">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#757575]">
+                PENDING ASSIGNMENTS
+              </p>
+              <p className="mt-2 text-2xl font-bold text-[#2D2D2D]">{pendingAssignments.length}</p>
+            </div>
+            <span className="grid size-10 place-items-center rounded-lg bg-[#F0E5FC] text-[#BD4FFC]">
+              <ClipboardCheck className="h-5 w-5" />
+            </span>
+          </div>
+          <p className="mt-3 text-xs text-[#757575]">Due within this academic week</p>
+        </div>
+
+        <div className="rounded-lg border border-[#E5E5EF] bg-white p-5 shadow-[0_2px_6px_rgba(13,10,44,0.08)]">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#757575]">
+                OVERALL TERM AVERAGE
+              </p>
+              <p className="mt-2 text-2xl font-bold text-[#2D2D2D]">{averageScore}%</p>
+            </div>
+            <span className="grid size-10 place-items-center rounded-lg bg-[#EBF1FF] text-[#3F01AD]">
+              <Award className="h-5 w-5" />
+            </span>
+          </div>
+          <p className="mt-3 text-xs text-[#3F01AD]">CA1 + CA2 + Exam standing</p>
+        </div>
+      </div>
+
+      {/* Main Content Split */}
+      <div className="grid gap-5 lg:grid-cols-12">
+        {/* Left 7 Cols: Today's Schedule + Registered Subjects Snapshot */}
+        <div className="space-y-5 lg:col-span-7">
+          <div className="rounded-lg border border-[#E5E5EF] bg-white p-5 shadow-[0_2px_6px_rgba(13,10,44,0.08)]">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-[#3F01AD]" />
+                <h2 className="text-base font-bold text-[#2D2D2D]">
+                  Today&apos;s Registered Classes
+                </h2>
+              </div>
+              <Link
+                to="/student/timetable"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#BD4FFC] hover:underline"
+              >
+                Full Timetable <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="divide-y divide-[#E5E5EF]">
+              {todayLessons.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs"
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-[#2D2D2D]">
+                      {item.subject?.name ?? "Subject"}
+                    </p>
+                    <p className="text-[#757575]">
+                      {item.subject?.teacher} • {item.room}
+                    </p>
+                  </div>
+                  <span className="rounded-lg bg-[#F0E5FC] px-3 py-1 font-semibold text-[#3F01AD]">
+                    {item.time}
+                  </span>
+                </div>
+              ))}
+              {todayLessons.length === 0 && (
+                <p className="py-4 text-xs text-[#757575]">
+                  No registered classes scheduled for today. Check Subject Registration.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-[#E5E5EF] bg-white p-5 shadow-[0_2px_6px_rgba(13,10,44,0.08)]">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-bold text-[#2D2D2D]">
+                My Registered Subjects ({registeredSubjects.length})
+              </h2>
+              <Link
+                to="/student/outline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#BD4FFC] hover:underline"
+              >
+                Subjects Outline <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {registeredSubjects.map((subj) => {
+                const total = subj.ca1 + subj.ca2 + subj.exam;
+                return (
+                  <div
+                    key={subj.id}
+                    className="rounded-lg border border-[#E5E5EF] bg-[#F8F9FC] p-3.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="rounded bg-[#EBF1FF] px-2 py-0.5 text-[10px] font-bold text-[#3F01AD]">
+                        {subj.code}
+                      </span>
+                      <span className="text-xs font-bold text-[#2D2D2D]">{total}%</span>
+                    </div>
+                    <p className="mt-1.5 text-sm font-semibold text-[#2D2D2D]">{subj.name}</p>
+                    <p className="text-xs text-[#757575]">{subj.teacher}</p>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setScopePill("chats")}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
-              scopePill === "chats"
-                ? "bg-[#F0E5FC] text-[#3F01AD]"
-                : "bg-[#F8F9FC] text-[#615E83] hover:text-[#2D2D2D]"
-            }`}
-          >
-            <MessageSquare className="h-3.5 w-3.5" />
-            Direct Teacher Channels
-            <span className="rounded bg-[#BD4FFC] px-1.5 py-0.5 text-[10px] text-white">
-              3 Active
-            </span>
-          </button>
+        {/* Right 5 Cols: Recent Modules, Video Lessons, and Official Notices */}
+        <div className="space-y-5 lg:col-span-5">
+          <div className="rounded-lg border border-[#E5E5EF] bg-white p-5 shadow-[0_2px_6px_rgba(13,10,44,0.08)]">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4 text-[#BD4FFC]" />
+                <h2 className="text-base font-bold text-[#2D2D2D]">Recent Teacher Modules</h2>
+              </div>
+              <Link
+                to="/student/modules"
+                className="text-xs font-semibold text-[#BD4FFC] hover:underline"
+              >
+                View All
+              </Link>
+            </div>
 
-          <button
-            type="button"
-            onClick={() => setScopePill("broadcasts")}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
-              scopePill === "broadcasts"
-                ? "bg-[#F0E5FC] text-[#3F01AD]"
-                : "bg-[#F8F9FC] text-[#615E83] hover:text-[#2D2D2D]"
-            }`}
-          >
-            <Megaphone className="h-3.5 w-3.5" />
-            Official School Circulars
-            <span className="rounded bg-[#FEE4E2] px-1.5 py-0.5 text-[10px] text-[#B42318]">
-              1 New
-            </span>
-          </button>
+            <div className="space-y-2.5">
+              {recentModules.map((mod) => (
+                <div
+                  key={mod.id}
+                  className="rounded-lg border border-[#E5E5EF] bg-[#F8F9FC] p-3 text-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="rounded bg-[#F0E5FC] px-2 py-0.5 text-[10px] font-semibold text-[#3F01AD]">
+                      {mod.type}
+                    </span>
+                    <span className="text-[11px] text-[#757575]">{mod.fileSize}</span>
+                  </div>
+                  <p className="mt-1.5 font-semibold text-[#2D2D2D]">{mod.title}</p>
+                  <p className="mt-0.5 text-[11px] text-[#757575]">
+                    {mod.uploadedBy} • {mod.uploadedAt}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
 
-          <Link
-            to="/student/report-card"
-            className="inline-flex items-center gap-2 rounded-lg bg-[#F8F9FC] px-3.5 py-2 text-xs font-semibold text-[#615E83] hover:text-[#2D2D2D]"
-          >
-            <Archive className="h-3.5 w-3.5" />
-            Academic Term Records
-          </Link>
+          <div className="rounded-lg border border-[#E5E5EF] bg-white p-5 shadow-[0_2px_6px_rgba(13,10,44,0.08)]">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Video className="h-4 w-4 text-[#3F01AD]" />
+                <h2 className="text-base font-bold text-[#2D2D2D]">Latest Video Lessons</h2>
+              </div>
+              <Link
+                to="/student/videos"
+                className="text-xs font-semibold text-[#BD4FFC] hover:underline"
+              >
+                Watch All
+              </Link>
+            </div>
+
+            <div className="space-y-2.5">
+              {recentVideos.map((vid) => (
+                <div
+                  key={vid.id}
+                  className="rounded-lg border border-[#E5E5EF] bg-[#F8F9FC] p-3 text-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-[#3F01AD]">{vid.topic}</span>
+                    <span className="rounded bg-white px-2 py-0.5 text-[11px] font-medium text-[#2D2D2D]">
+                      {vid.duration}
+                    </span>
+                  </div>
+                  <p className="mt-1 font-semibold text-[#2D2D2D]">{vid.title}</p>
+                  <p className="mt-0.5 text-[11px] text-[#757575]">{vid.instructor}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-[#E5E5EF] bg-white p-5 shadow-[0_2px_6px_rgba(13,10,44,0.08)]">
+            <div className="mb-3 flex items-center gap-2">
+              <Bell className="h-4 w-4 text-[#BD4FFC]" />
+              <h2 className="text-base font-bold text-[#2D2D2D]">Official School Notices</h2>
+            </div>
+            <div className="space-y-2.5">
+              {SCHOOL_NOTICES.map((notice) => (
+                <div
+                  key={notice.id}
+                  className="rounded-lg border border-[#E5E5EF] bg-[#F8F9FC] p-3 text-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="rounded bg-[#EBF1FF] px-2 py-0.5 text-[10px] font-semibold text-[#615E83]">
+                      {notice.tag}
+                    </span>
+                    <span className="text-[11px] text-[#757575]">{notice.date}</span>
+                  </div>
+                  <p className="mt-1.5 font-semibold text-[#2D2D2D]">{notice.title}</p>
+                  <p className="mt-0.5 text-[11px] text-[#757575]">{notice.detail}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* 3-Column Summary Metric Row */}
-      <StudentSummaryRow
-        activeSubjectsCount={9}
-        attendanceScore="95.4% Attendance"
-        responseSla="< 30 Mins"
-      />
-
-      {/* 2-Column Split Workspace */}
-      <StudentThreadWorkspace
-        threads={threads}
-        facultyDirectory={FACULTY_DIRECTORY}
-        onDownloadAttachment={(filename) => toast(`Downloading ${filename}...`)}
-        onSendMessage={handleSendMessage}
-      />
-
-      {/* Institutional Governance & Footer */}
       <StudentGovernanceFooter />
     </div>
   );

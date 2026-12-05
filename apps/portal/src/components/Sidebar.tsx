@@ -9,7 +9,7 @@ import {
 const adminGroups = [
   { title: "Overview", items: [{ to: "/admin", label: "Dashboard", icon: DashboardIcon }] },
   { title: "Student Records Management", items: [
-    { to: "/students", label: "Student Directory & Roster", icon: PeopleIcon },
+    { to: "/Students", label: "Student Directory & Roster", icon: PeopleIcon },
     { to: "/enrollment", label: "Enrollment & Class Promotion", icon: EnrollmentIcon },
   ]},
   { title: "Staff Management", items: [
@@ -34,13 +34,18 @@ const adminGroups = [
 
 const studentGroups = [
   { title: "Overview", items: [{ to: "/student", label: "Student Dashboard", icon: DashboardIcon }] },
-  { title: "Academics", items: [
-    { to: "/student/timetable", label: "My Class Timetable", icon: ClassManagerIcon },
-    { to: "/student/subjects", label: "Subjects & Self-Tests", icon: EnrollmentIcon },
-    { to: "/student/report-card", label: "Report Card & Grades", icon: CertificateIcon },
+  { title: "Subject & Class Setup", items: [
+    { to: "/student/registration", label: "Subject Registration", icon: EnrollmentIcon },
+    { to: "/student/timetable", label: "Class Timetable", icon: ClassManagerIcon },
   ]},
-  { title: "School Updates", items: [
-    { to: "/student/notices", label: "Notices & Bulletins", icon: BroadcastIcon },
+  { title: "Learning & Curriculum", items: [
+    { to: "/student/outline", label: "Subjects Outline", icon: RoleBasedIcon },
+    { to: "/student/modules", label: "Modules & Textbooks", icon: CertificateIcon },
+    { to: "/student/videos", label: "Video Lessons", icon: BroadcastIcon },
+  ]},
+  { title: "Assessments & Records", items: [
+    { to: "/student/assessments", label: "Self-Tests & Assignments", icon: PeopleIcon },
+    { to: "/student/grades", label: "Reports & Grades", icon: DashboardIcon },
   ]},
 ];
 
