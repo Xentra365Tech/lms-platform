@@ -38,61 +38,55 @@ import BroadcastAnnouncements from "./pages/admin/BroadcastAnnouncements.tsx";
 import DocumentBuilder from "./pages/admin/DocumentBuilder.tsx";
 import CreateTimetable from "./pages/admin/CreateTimetable.tsx";
 import Placeholder from "./pages/admin/Placeholder.tsx";
-import TeacherDashboard from "./pages/teacher/TeacherDashboard.tsx";
-import TakeClassAttendance from "./pages/teacher/TakeClassAttendance.tsx";
-import PostAssignment from "./pages/teacher/PostAssignment.tsx";
-import EnterExamMarks from "./pages/teacher/EnterExamMarks.tsx";
-import DailyAttendanceTracker from "./pages/teacher/DailyAttendanceTracker.tsx";
-import CurriculumPlanning from "./pages/teacher/CurriculumPlanner.tsx";
-import CreateLessonNote from "./pages/teacher/CreateLessonNote.tsx";
-import TimetableAllocation from "./pages/teacher/TimetableAllocation.tsx";
-import GradebookCA from "./pages/teacher/Gradebook.tsx";
-import PsychomotorAssessment from "./pages/teacher/PsychomotorAssessment.tsx";
-import AssignmentsPortal from "./pages/teacher/AssignmentsPortal.tsx";
-import StudentBehaviourLog from "./pages/teacher/StudentBehaviourLog.tsx";
-import IssueCommendation from "./pages/teacher/IssueCommendation.tsx";
-import TeacherManagement from "./pages/admin/TeacherManagement.tsx";
-import ClassAllocation from "./pages/admin/ClassAllocation.tsx";
-import AddTeacher from "./pages/admin/AddTeacher.tsx";
 
 export default function App() {
   return (
-    <StudentProvider>
-      <Routes>
-        <Route element={<LayoutNoSidebar />}>
-          <Route index element={<DevPortals />} />
-          <Route path="enroll" element={<Enroll />} />
-          <Route path="add-staff" element={<AddStaff />} />
-          <Route path="create-timetable" element={<CreateTimetable />} />
-        </Route>
-        <Route element={<Layout />}>
-          <Route path="student" element={<StudentDashboard />} />
-          <Route path="student/registration" element={<StudentSubjectRegistration />} />
-          <Route path="student/timetable" element={<StudentTimetable />} />
-          <Route path="student/outline" element={<StudentSubjectsOutline />} />
-          <Route path="student/modules" element={<StudentModules />} />
-          <Route path="student/videos" element={<StudentVideos />} />
-          <Route path="student/assessments" element={<StudentAssessments />} />
-          <Route path="student/grades" element={<StudentGrades />} />
-          <Route path="admin" element={<Dashboard />} />
-          <Route path="students" element={<Students />} />
-          <Route path="students/:id" element={<StudentProfile />} />
-          <Route path="enrollment" element={<Enrollment />} />
-          <Route path="staff" element={<Staff />} />
-          <Route path="role-access" element={<RoleAccess />} />
-          <Route path="access-control" element={<RoleAccess />} />
-          <Route path="fee-management" element={<FeeOverview />} />
-          <Route path="fee-overview" element={<FeeOverview />} />
-          <Route path="fee-structure" element={<FeeStructure />} />
-          <Route path="invoices" element={<InvoiceDefaulters />} />
-          <Route path="transactions" element={<TransactionHistory />} />
-          <Route path="timetable" element={<TimetableManager />} />
-          <Route path="report-cards" element={<ExamReportCard />} />
-          <Route path="broadcast" element={<BroadcastAnnouncements />} />
-          <Route path="documents" element={<DocumentBuilder />} />
-          <Route path=":slug" element={<Placeholder />} />
-        </Route>
-      </Routes>
-    </StudentProvider>
+    <SuperAdminProvider>
+      <StudentProvider>
+        <Routes>
+          <Route element={<LayoutNoSidebar />}>
+            <Route index element={<DevPortals />} />
+            <Route path="enroll" element={<Enroll />} />
+            <Route path="add-staff" element={<AddStaff />} />
+            <Route path="create-timetable" element={<CreateTimetable />} />
+          </Route>
+          <Route element={<Layout />}>
+            <Route path="super-admin" element={<SuperAdminDashboard />} />
+            <Route path="super-admin/schools" element={<SuperAdminSchools />} />
+            <Route path="super-admin/onboard" element={<SuperAdminOnboard />} />
+            <Route path="super-admin/plans" element={<SuperAdminPlans />} />
+            <Route path="super-admin/renewals" element={<SuperAdminRenewals />} />
+            <Route path="super-admin/features" element={<SuperAdminFeatures />} />
+            <Route path="super-admin/broadcasts" element={<SuperAdminBroadcasts />} />
+            <Route path="super-admin/audit" element={<SuperAdminAudit />} />
+            <Route path="student" element={<StudentDashboard />} />
+            <Route path="student/registration" element={<StudentSubjectRegistration />} />
+            <Route path="student/timetable" element={<StudentTimetable />} />
+            <Route path="student/outline" element={<StudentSubjectsOutline />} />
+            <Route path="student/modules" element={<StudentModules />} />
+            <Route path="student/videos" element={<StudentVideos />} />
+            <Route path="student/assessments" element={<StudentAssessments />} />
+            <Route path="student/grades" element={<StudentGrades />} />
+            <Route path="admin" element={<Dashboard />} />
+            <Route path="students" element={<Students />} />
+            <Route path="students/:id" element={<StudentProfile />} />
+            <Route path="enrollment" element={<Enrollment />} />
+            <Route path="staff" element={<Staff />} />
+            <Route path="role-access" element={<RoleAccess />} />
+            <Route path="access-control" element={<RoleAccess />} />
+            <Route path="fee-management" element={<FeeOverview />} />
+            <Route path="fee-overview" element={<FeeOverview />} />
+            <Route path="fee-structure" element={<FeeStructure />} />
+            <Route path="invoices" element={<InvoiceDefaulters />} />
+            <Route path="transactions" element={<TransactionHistory />} />
+            <Route path="timetable" element={<TimetableManager />} />
+            <Route path="report-cards" element={<ExamReportCard />} />
+            <Route path="broadcast" element={<BroadcastAnnouncements />} />
+            <Route path="documents" element={<DocumentBuilder />} />
+            <Route path=":slug" element={<Placeholder />} />
+          </Route>
+        </Routes>
+      </StudentProvider>
+    </SuperAdminProvider>
   );
 }

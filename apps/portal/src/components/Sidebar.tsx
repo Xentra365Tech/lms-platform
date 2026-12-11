@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
   BookOpen, BookOpenCheck, ChevronDown, ClipboardCheck, GraduationCap, HeartHandshake,
-  Layers, LayoutDashboard, Megaphone, MessagesSquare, UserCog, Wallet, X,
+  Layers, LayoutDashboard, Megaphone, MessagesSquare, ShieldCheck, UserCog, Wallet, X,
 } from "lucide-react";
 import logo from "../assets/logo.png";
 import { HelpIcon } from "./icons.tsx";
@@ -61,22 +61,22 @@ const studentGroups: SidebarGroupConfig[] = [
   ]},
 ];
 
-const superAdminGroups = [
-  { title: "Platform Overview", items: [
-    { to: "/super-admin", label: "Super Admin Dashboard", icon: DashboardIcon },
+const superAdminGroups: SidebarGroupConfig[] = [
+  { title: "Platform Overview", icon: LayoutDashboard, items: [
+    { to: "/super-admin", label: "Super Admin Dashboard" },
   ]},
-  { title: "Tenant Management", items: [
-    { to: "/super-admin/schools", label: "Schools Directory", icon: PeopleIcon },
-    { to: "/super-admin/onboard", label: "Onboard New School", icon: EnrollmentIcon },
+  { title: "Tenant Management", icon: ShieldCheck, items: [
+    { to: "/super-admin/schools", label: "Schools Directory" },
+    { to: "/super-admin/onboard", label: "Onboard New School" },
   ]},
-  { title: "Plans, Billing & Quotas", items: [
-    { to: "/super-admin/plans", label: "Subscription Tiers", icon: FeeStructureIcon },
-    { to: "/super-admin/renewals", label: "School Renewals & Invoices", icon: InvoiceIcon },
+  { title: "Plans, Billing & Quotas", icon: Wallet, items: [
+    { to: "/super-admin/plans", label: "Subscription Tiers" },
+    { to: "/super-admin/renewals", label: "School Renewals & Invoices" },
   ]},
-  { title: "Governance & System Controls", items: [
-    { to: "/super-admin/features", label: "Feature Flags", icon: ClassManagerIcon },
-    { to: "/super-admin/broadcasts", label: "Platform Broadcasts", icon: BroadcastIcon },
-    { to: "/super-admin/audit", label: "Audit Logs & Cross-Tenant Users", icon: RoleBasedIcon },
+  { title: "Governance & System Controls", icon: BookOpenCheck, items: [
+    { to: "/super-admin/features", label: "Feature Flags" },
+    { to: "/super-admin/broadcasts", label: "Platform Broadcasts" },
+    { to: "/super-admin/audit", label: "Audit Logs & Cross-Tenant Users" },
   ]},
 ];
 
@@ -126,12 +126,13 @@ const groupStorageKeys = {
   admin: "mightyed-admin-nav",
   teacher: "mightyed-teacher-nav",
   student: "mightyed-student-nav",
+  "super-admin": "mightyed-super-admin-nav",
 } as const;
 
 function matchesPath(pathname: string, to: string) {
   const currentPath = pathname.toLowerCase();
   const targetPath = to.toLowerCase();
-  return targetPath === "/" || ["/admin", "/student", "/teacher"].includes(targetPath)
+  return targetPath === "/" || ["/admin", "/student", "/teacher", "/super-admin"].includes(targetPath)
     ? currentPath === targetPath
     : currentPath === targetPath || currentPath.startsWith(`${targetPath}/`);
 }
@@ -139,41 +140,135 @@ function matchesPath(pathname: string, to: string) {
 interface SidebarProps {
   open: boolean;
   onClose: () => void;
-  variant?: "admin" | "student";
+  variant?: "admin" | "student" | "teacher" | "super-admin";
 }
 
 export default function Sidebar({ open, onClose, variant = "admin" }: SidebarProps) {
-  const groups = variant === "student" ? studentGroups : adminGroups;
-  const portalLabel = variant === "student" ? "Student Portal" : "Admin Portal";
+  const { pathname } = useLocation();
+  const navId = useId();
+  const groups =
+    variant === "student"
+      ? studentGroups
+      : variant === "teacher"
+        ? teacherGroups
+        : variant === "super-admin"
+          ? superAdminGroups
+          : adminGroups;
+
+  const portalLabel =
+    variant === "student"
+      ? "Student Portal"
+      : variant === "teacher"
+        ? "Teacher Portal"
+        : variant === "super-admin"
+          ? "Super Admin Control"
+          : "Admin Portal";
+
+  const storageKey = groupStorageKeys[variant];
+  const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = window.localStorage.getItem(storageKey);
+      if (saved) return JSON.parse(saved) as Record<string, boolean>;
+    } catch {
+      // ignore storage errors
+    }
+    return Object.fromEntries(groups.map((g) => [g.title, true]));
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(expanded));
+    } catch {
+      // ignore storage errors
+    }
+  }, [expanded, storageKey]);
+
+  const toggleGroup = (title: string) => {
+    setExpanded((prev) => ({ ...prev, [title]: !(prev[title] ?? true) }));
+  };
 
   return (
-    <aside className={`fixed inset-y-0 left-0 z-40 flex h-screen w-[min(85vw,280px)] flex-col overflow-hidden bg-white p-4 shadow-xl transition-[width,transform,padding] duration-200 lg:shadow-none print:hidden ${
-      open ? "translate-x-0" : "-translate-x-full lg:translate-x-0 lg:w-0 lg:overflow-hidden lg:p-0"
-    }`} aria-hidden={!open} inert={!open}>
+    <aside
+      id={navId}
+      className={`fixed inset-y-0 left-0 z-40 flex h-screen w-[min(85vw,280px)] flex-col overflow-hidden bg-white p-4 shadow-xl transition-[width,transform,padding] duration-200 lg:shadow-none print:hidden ${
+        open ? "translate-x-0" : "-translate-x-full lg:translate-x-0 lg:w-0 lg:overflow-hidden lg:p-0"
+      }`}
+      aria-hidden={!open}
+      inert={!open}
+    >
       <div className="flex flex-none items-center gap-2.5 px-1 pb-4">
         <img src={logo} alt="Xentra" className="size-10" />
-        <div className="leading-tight"><strong className="block text-lg">MightyEd</strong><span className="text-xs text-slate-500">{portalLabel}</span></div>
-        <button className="icon-btn ml-auto" aria-label="Close sidebar" onClick={onClose}><X size={20} /></button>
+        <div className="leading-tight">
+          <strong className="block text-lg">MightyEd</strong>
+          <span className="text-xs text-slate-500">{portalLabel}</span>
+        </div>
+        <button className="icon-btn ml-auto" aria-label="Close sidebar" onClick={onClose}>
+          <X size={20} />
+        </button>
       </div>
-      <nav>
-        {groups.map((g) => (
-          <div key={g.title}>
-            <p className="mx-3 mb-1.5 mt-4 text-xs font-semibold uppercase tracking-wide text-[#45464d]">{g.title}</p>
-            {g.items.map(({ to, label, icon: Icon }) => (
-              <NavLink key={to} to={to} end={to === "/admin" || to === "/student"} className={link} onClick={onClose}>
-                <span className="grid w-5 flex-none place-items-center"><Icon size={18} /></span> {label}
-              </NavLink>
-            ))}
-          </div>
-        ))}
+
+      <nav className="flex-1 overflow-y-auto pr-1">
+        {groups.map((g) => {
+          const GroupIcon = g.icon;
+          const isOpen = expanded[g.title] ?? true;
+          return (
+            <div key={g.title} className="mt-3 first:mt-0">
+              <button
+                type="button"
+                onClick={() => toggleGroup(g.title)}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-[#45464d] hover:bg-slate-50"
+              >
+                <GroupIcon size={14} className="text-slate-500" />
+                <span className="flex-1">{g.title}</span>
+                <ChevronDown
+                  size={14}
+                  className={`text-slate-400 transition-transform ${isOpen ? "" : "-rotate-90"}`}
+                />
+              </button>
+              {isOpen && (
+                <div className="mt-0.5 space-y-0.5">
+                  {g.items.map(({ to, label }) => {
+                    const active = matchesPath(pathname, to);
+                    return (
+                      <NavLink
+                        key={to}
+                        to={to}
+                        end={["/admin", "/student", "/teacher", "/super-admin"].includes(to)}
+                        onClick={onClose}
+                        className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] hover:bg-slate-50 ${
+                          active ? "bg-indigo-50 font-semibold text-[#3f01ad]" : "text-[#45464d]"
+                        }`}
+                      >
+                        <span className={`size-1.5 rounded-full ${active ? "bg-[#3f01ad]" : "bg-slate-300"}`} />
+                        {label}
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </nav>
+
       <div className="-mx-4 -mb-4 mt-auto flex-none bg-indigo-50 p-4">
-        <NavLink to="/help" className={({ isActive }) =>
-          `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] hover:bg-slate-50 ${
-            isActive ? "bg-indigo-50 font-semibold text-[#3f01ad]" : "text-[#45464d]"
-          }`
-        }><span className="grid w-5 flex-none place-items-center"><HelpIcon size={18} /></span> Help &amp; Support Center</NavLink>
-        <div className="mt-2 flex justify-between rounded-lg bg-white p-3 text-xs">System Core <b className="text-indigo-700">MightyEd v3.4</b></div>
+        <NavLink
+          to="/help"
+          onClick={onClose}
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] hover:bg-slate-50 ${
+              isActive ? "bg-indigo-50 font-semibold text-[#3f01ad]" : "text-[#45464d]"
+            }`
+          }
+        >
+          <span className="grid w-5 flex-none place-items-center">
+            <HelpIcon size={18} />
+          </span>
+          Help &amp; Support Center
+        </NavLink>
+        <div className="mt-2 flex justify-between rounded-lg bg-white p-3 text-xs">
+          System Core <b className="text-indigo-700">MightyEd v3.4</b>
+        </div>
       </div>
     </aside>
   );

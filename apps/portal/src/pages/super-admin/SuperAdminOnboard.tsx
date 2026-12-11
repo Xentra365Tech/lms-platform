@@ -10,7 +10,7 @@ import {
   type SchoolScope,
 } from "../../context/SuperAdminContext.tsx";
 
-const SCOPES: SchoolScope[] = ["Creche – Primary 5","Creche – SS3","JSS 1 – JSS 3", "SS 1 – SS 3", "JSS 1 – SS 3"];
+const SCOPES: SchoolScope[] = ["JSS 1 – JSS 3", "SS 1 – SS 3"];
 
 export default function SuperAdminOnboard() {
   const toast = useToast();

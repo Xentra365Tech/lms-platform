@@ -2,7 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 
 export type PlanTier = "Starter" | "Standard" | "Enterprise";
 export type TenantStatus = "Active" | "Trial" | "Suspended";
-export type SchoolScope = "JSS 1 – JSS 3" | "SS 1 – SS 3" | "JSS 1 – SS 3";
+export type SchoolScope = "Nursery – Primary" | "JSS 1 – JSS 3" | "JSS 1 – SS 3" | "SS 1 – SS 3";
 
 export interface SchoolTenant {
   id: string;
@@ -37,6 +37,7 @@ export interface SubscriptionPlanConfig {
   description: string;
   includedFeatures: string[];
 }
+
 
 export interface RenewalInvoiceItem {
   id: string;
