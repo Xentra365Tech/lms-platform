@@ -8,15 +8,15 @@ const sessions = ["2026/2027 Academic Session - Term 3", "2026/2027 Academic Ses
 const initialNotes = ["Mock WAEC/NECO registration closes in 8 days", "12 fee adjustments await bursar sign-off", "SMS batch to parents was delivered"];
 
 interface TopbarProps {
-  sidebarOpen: boolean;
-  onMenuClick: () => void;
+  sidebarOpen?: boolean;
+  onOpen?: () => void;
 }
 
-export default function Topbar({ sidebarOpen, onMenuClick }: TopbarProps) {
+export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
   const nav = useNavigate();
   const location = useLocation();
-  const isTeacher = location.pathname.startsWith("/teacher");
-  const isStudent = location.pathname.startsWith("/student");
+  const isTeacher = location.pathname === "/teacher" || location.pathname.startsWith("/teacher/");
+  const isStudent = location.pathname === "/student" || location.pathname.startsWith("/student/");
   const toast = useToast();
   const headerRef = useRef<HTMLElement>(null);
   const [q, setQ] = useState("");
@@ -42,7 +42,7 @@ export default function Topbar({ sidebarOpen, onMenuClick }: TopbarProps) {
 
   return (
     <header ref={headerRef} className="sticky top-0 z-30 flex items-center gap-3 bg-white px-4 py-3.5 sm:gap-4 sm:px-6 print:hidden">
-      {!sidebarOpen && <button className="icon-btn shrink-0" aria-label="Open navigation" onClick={onMenuClick}><Menu size={21} /></button>}
+      {!sidebarOpen && onOpen && <button className="icon-btn shrink-0" aria-label="Open sidebar" onClick={onOpen}><Menu size={21} /></button>}
       <form className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border-[1.5px] border-slate-500 px-3.5 py-2.5 text-slate-500 sm:max-w-sm"
         onSubmit={(e) => {
           e.preventDefault();

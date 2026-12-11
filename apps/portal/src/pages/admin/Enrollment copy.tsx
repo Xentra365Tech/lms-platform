@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Download, ChevronLeft, ChevronRight, ChevronDown, Filter, CalendarDays, UserRound, ArrowLeftRight, CircleCheck, TriangleAlert, Mail, LockKeyhole } from "lucide-react";
+import { Download, ChevronLeft, ChevronRight, ChevronDown, Filter, CalendarDays, UserRound, ArrowLeftRight, CircleCheck, TriangleAlert, Mail, LockKeyhole, Zap } from "lucide-react";
 import Breadcrumb from "../../components/Breadcrumb.tsx";
 import { useToast } from "../../context/AppContext.tsx";
 
@@ -55,7 +55,7 @@ export default function Enrollment() {
               <CalendarDays size={15} /> Target Session: 2026/2027 Academic Session
             </span>
             <button className="btn btn-ghost" onClick={() => toast("Downloading report...")}><Download size={15} /> Download Eligibility Report</button>
-            <button className="btn btn-primary" onClick={() => toast("Opening batch promotion engine...")}>⚡ Execute Batch Promotion</button>
+            <button className="btn btn-primary" onClick={() => toast("Opening batch promotion engine...")}><Zap size={15} aria-hidden="true" /> Execute Batch Promotion</button>
           </div>
         </div>
 

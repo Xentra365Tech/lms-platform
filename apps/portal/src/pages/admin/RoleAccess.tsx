@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   Download, ChevronDown, ChevronRight, Shield, Clock, Wifi, Key, Landmark,
   BriefcaseBusiness, GraduationCap, Monitor, FolderOpen, RotateCcw,
-  Search, Pencil, LockKeyhole,
+  Search, Pencil, LockKeyhole, Zap,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Breadcrumb from "../../components/Breadcrumb.tsx";
@@ -357,7 +357,7 @@ export default function RoleAccess() {
             <section className="card">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Security Classification</p>
-                <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-700">⚡ {role.classification}</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-700"><Zap size={12} aria-hidden="true" /> {role.classification}</span>
               </div>
               <div className="flex items-center gap-4">
                 <div className="relative size-20 flex-none">
@@ -426,7 +426,7 @@ export default function RoleAccess() {
             <section className="card">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Role Audit Trail</p>
-                <span className="text-slate-400 text-sm">🕐</span>
+                <Clock size={14} className="text-slate-400" aria-hidden="true" />
               </div>
               <ul className="relative flex flex-col gap-4 pl-5 before:absolute before:bottom-2 before:left-2 before:top-1 before:w-0.5 before:bg-slate-200">
                 {AUDIT.map((a, i) => (

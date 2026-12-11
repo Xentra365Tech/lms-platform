@@ -225,7 +225,7 @@ export default function TransactionHistory() {
                   ))}
                   <div className="mt-2.5 flex gap-2">
                     <button className="flex items-center justify-center gap-1 rounded-md border border-slate-200 py-1.5 text-center text-[11px] font-medium hover:bg-slate-50" onClick={() => toast("Zooming receipt...")}><ZoomIn size={12}/> Zoom Receipt</button>
-                    <button className="flex-1 rounded-md border border-slate-200 py-1.5 text-center text-[11px] font-medium hover:bg-slate-50" onClick={() => toast("Downloading slip...")}>⬇ Download Slip</button>
+                    <button className="flex-1 rounded-md border border-slate-200 py-1.5 text-center text-[11px] font-medium hover:bg-slate-50" onClick={() => toast("Downloading slip...")}><Download className="mr-1 inline" size={13} aria-hidden="true" />Download Slip</button>
                   </div>
                 </div>
               </div>

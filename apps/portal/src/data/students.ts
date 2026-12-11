@@ -16,6 +16,13 @@ export type Student = {
   phone: string;
   fee: string;
   status: string;
+  nationality?: string;
+  session?: string;
+  term?: string;
+  arm?: string;
+  relationship?: string;
+  state?: string;
+  country?: string;
   photo?: string;
 };
 

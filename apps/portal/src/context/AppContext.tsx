@@ -37,7 +37,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[60] grid gap-2 print:hidden" role="status">{toasts.map((t) => <div key={t.id} className="rounded-lg bg-slate-900 px-4 py-3 text-sm text-white shadow-lg">{t.msg}</div>)}</div>
+      <div className="fixed bottom-4 right-4 z-60 grid gap-2 print:hidden" role="status">{toasts.map((t) => <div key={t.id} className="rounded-lg bg-slate-900 px-4 py-3 text-sm text-white shadow-lg">{t.msg}</div>)}</div>
     </Ctx.Provider>
   );
 }

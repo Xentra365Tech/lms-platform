@@ -104,7 +104,7 @@ export default function StudentModules() {
       {/* Filter Bar */}
       <div className="space-y-3 rounded-lg border border-[#E5E5EF] bg-white p-4 shadow-[0_2px_6px_rgba(13,10,44,0.08)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-lg border border-[#E5E5EF] bg-[#F8F9FC] px-3 py-2 text-sm text-[#757575] sm:max-w-md">
+          <div className="flex min-w-60 flex-1 items-center gap-2 rounded-lg border border-[#E5E5EF] bg-[#F8F9FC] px-3 py-2 text-sm text-[#757575] sm:max-w-md">
             <Search className="h-4 w-4 shrink-0" />
             <input
               type="text"

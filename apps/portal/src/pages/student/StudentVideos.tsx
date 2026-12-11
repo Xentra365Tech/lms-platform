@@ -137,7 +137,7 @@ export default function StudentVideos() {
         <div className="rounded-lg border border-[#E5E5EF] bg-white p-5 shadow-[0_2px_6px_rgba(13,10,44,0.08)] lg:col-span-7">
           {activeVideo ? (
             <>
-              <div className="flex flex-col justify-between rounded-xl bg-[#141127] p-5 text-white sm:min-h-[240px]">
+              <div className="flex flex-col justify-between rounded-xl bg-[#141127] p-5 text-white sm:min-h-60">
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-md bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-[#F0E5FC]">
                     {activeVideo.subject?.code} • {activeVideo.topic}
