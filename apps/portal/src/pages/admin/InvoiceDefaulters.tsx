@@ -185,7 +185,7 @@ export default function InvoiceDefaulters() {
             <aside className="card flex flex-col gap-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-lg">📧</span>
+                  <Mail size={18} aria-hidden="true" />
                   <div>
                     <h2 className="font-bold">Direct Payment Notice</h2>
                     <p className="text-xs text-slate-500">1 Student Account Target</p>

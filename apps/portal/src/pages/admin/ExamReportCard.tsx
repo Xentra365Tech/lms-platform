@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, Search, Printer, Settings2, ClipboardList, CheckCircle2, Zap, BarChart3, FileText, LockKeyhole, UsersRound, School } from "lucide-react";
+import { Download, Search, Printer, Settings2, ClipboardList, CheckCircle2, Zap, BarChart3, FileText, LockKeyhole, UsersRound, School, PackageOpen, Send } from "lucide-react";
 import Breadcrumb from "../../components/Breadcrumb.tsx";
 import { useToast } from "../../context/AppContext.tsx";
 import { downloadCSV } from "../../utils.ts";
@@ -221,7 +221,7 @@ export default function ExamReportCard() {
             {/* batch packaging */}
             <section className="card flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="grid size-9 place-items-center rounded-lg bg-indigo-100 text-brand">📦</span>
+                <span className="grid size-9 place-items-center rounded-lg bg-indigo-100 text-brand"><PackageOpen size={18} aria-hidden="true" /></span>
                 <div>
                   <p className="font-semibold text-sm">Selected Class Batch Packaging</p>
                   <p className="text-xs text-slate-500">SSS 2A (42 students) • High-res printable ZIP archive format</p>
@@ -229,7 +229,7 @@ export default function ExamReportCard() {
               </div>
               <div className="flex gap-2.5">
                 <button className="btn btn-ghost" onClick={() => { setZipGenerated(true); toast("ZIP archive generated"); }}>{zipGenerated ? "ZIP Generated" : "Generate Zip"}</button>
-                <button className="btn btn-primary" onClick={() => { setPortalPublished(true); toast("Report cards pushed to parent portal"); }}>📤 {portalPublished ? "Published to Portal" : "Push to Portal"}</button>
+                <button className="btn btn-primary" onClick={() => { setPortalPublished(true); toast("Report cards pushed to parent portal"); }}><Send size={14} aria-hidden="true" /> {portalPublished ? "Published to Portal" : "Push to Portal"}</button>
               </div>
             </section>
           </div>

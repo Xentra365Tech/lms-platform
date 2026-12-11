@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, CalendarDays, Copy, FileText, GraduationCap, Monitor, FlaskConical, Bot, Landmark, LockKeyhole } from "lucide-react";
+import { Search, CalendarDays, ChevronDown, Copy, FileText, GraduationCap, Monitor, FlaskConical, Bot, Landmark, LockKeyhole, Ticket } from "lucide-react";
 import Breadcrumb from "../../components/Breadcrumb.tsx";
 import { useToast } from "../../context/AppContext.tsx";
 import StatusFooter from "../../components/StatusFooter.tsx";
@@ -124,7 +124,7 @@ export default function FeeStructure() {
                     </button>
                   ))}
                 </div>
-                <button className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600" onClick={() => setCohortFilter((value) => value === "All Cohorts" ? "Junior" : value === "Junior" ? "Senior" : "All Cohorts")}>🔽 {cohortFilter}</button>
+                <button className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600" onClick={() => setCohortFilter((value) => value === "All Cohorts" ? "Junior" : value === "Junior" ? "Senior" : "All Cohorts")}>{cohortFilter}<ChevronDown size={13} aria-hidden="true" /></button>
                 <button className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600" onClick={() => setSortAsc((value) => !value)}>↕ Sort {sortAsc ? "A-Z" : "Z-A"}</button>
               </div>
               <table className="w-full border-collapse text-sm">
@@ -194,7 +194,7 @@ export default function FeeStructure() {
           <aside className="flex flex-col gap-4">
             <section className="card">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-sm font-semibold">🎟 Automated Discounts</h2>
+                <h2 className="flex items-center gap-2 text-sm font-semibold"><Ticket size={15} aria-hidden="true" /> Automated Discounts</h2>
                 <button className="link text-xs" onClick={() => toast("Adding discount rule...")}>+ Add Rule</button>
               </div>
               <div className="flex flex-col gap-3">

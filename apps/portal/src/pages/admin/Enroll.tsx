@@ -1,6 +1,6 @@
 import { useState, useRef, type ChangeEvent, type ChangeEventHandler, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Calendar, Upload, UserPlus, UsersRound } from "lucide-react";
+import { Calendar, Info, Upload, UserPlus, UsersRound } from "lucide-react";
 import Breadcrumb from "../../components/Breadcrumb.tsx";
 import { useApp } from "../../context/AppContext.tsx";
 import { CLASSES, levelOf, nextIds } from "../../data/students.ts";
@@ -61,9 +61,9 @@ function FSelect({ label, required, placeholder, options = [], value, onChange }
         {label}{required && <span className="ml-0.5 text-brand"> *</span>}
         {!required && <span className="ml-1 text-xs text-slate-400">(optional)</span>}
       </span>
-      <select className="input h-11 text-slate-700" value={value ?? ""} onChange={onChange}>
+      <select className="input h-11 text-slate-700" value={value ?? ""} onChange={onChange} required={required}>
         <option value="" disabled>{placeholder}</option>
-        {options.map((o) => <option key={o}>{o}</option>)}
+        {options.map((o) => <option key={o} value={o}>{o}</option>)}
       </select>
     </label>
   );
@@ -100,15 +100,22 @@ export default function Enroll() {
     lastName: string;
     gender: string;
     cls: string;
+    nationality: string;
+    session: string;
+    term: string;
+    arm: string;
     parent: string;
     phone: string;
     email: string;
     relationship: string;
+    state: string;
+    country: string;
     emergency: boolean;
   };
   const [f, setF] = useState<EnrollmentForm>({
     firstName: "", middleName: "", lastName: "", gender: "", cls: "",
-    parent: "", phone: "", email: "", relationship: "", emergency: false,
+    nationality: "", session: "", term: "", arm: "",
+    parent: "", phone: "", email: "", relationship: "", state: "", country: "", emergency: false,
   });
   const set = (key: keyof EnrollmentForm) => (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const value = event.target instanceof HTMLInputElement && event.target.type === "checkbox"
@@ -126,6 +133,8 @@ export default function Enroll() {
       id: nextIds(students, 1)[0], name, cls: f.cls,
       lvl: levelOf(f.cls), gender: f.gender || "Male", age: 11,
       parent: f.parent || "—", phone: f.phone || "—", fee: "Paid", status: "Active",
+      nationality: f.nationality, session: f.session, term: f.term, arm: f.arm,
+      relationship: f.relationship, state: f.state, country: f.country,
     }]);
     toast("Student enrolled successfully!");
     nav("/students");
@@ -159,7 +168,7 @@ export default function Enroll() {
               ))}
             </div>
             <div className="mt-4 rounded-2xl bg-white p-4">
-              <p className="flex items-center gap-1.5 font-semibold text-sm"><span className="text-brand">ℹ</span> Before you begin</p>
+              <p className="flex items-center gap-1.5 font-semibold text-sm"><Info size={14} className="text-brand" aria-hidden="true" /> Before you begin</p>
               <p className="mt-1.5 text-xs text-slate-500">Have the student's personal details, guardian contact information and birth certificate ready.</p>
               <p className="mt-2 text-xs text-slate-500">Not ready to enroll? Save a draft and return to it later.</p>
             </div>
@@ -182,14 +191,14 @@ export default function Enroll() {
                   </div>
                 </label>
                 <FSelect label="Gender" required placeholder="Select gender" options={["Male", "Female"]} value={f.gender} onChange={set("gender")} />
-                <FSelect label="Nationality" required placeholder="Select nationality" options={["Nigerian", "Ghanaian", "British", "American", "Other"]} />
+                <FSelect label="Nationality" required placeholder="Select nationality" options={["Nigerian", "Ghanaian", "British", "American", "Other"]} value={f.nationality} onChange={set("nationality")} />
               </div>
             </Section>
 
             <Section n={2} title="Admission & class placement" sub="Choose the academic session and the student's starting class.">
               <div className="grid gap-4 sm:grid-cols-3">
-                <FSelect label="Academic session" required placeholder="Select session" options={["2026/2027", "2025/2026"]} />
-                <FSelect label="Entry term" required placeholder="Select term" options={["Term 1", "Term 2", "Term 3"]} />
+                <FSelect label="Academic session" required placeholder="Select session" options={["2026/2027", "2025/2026"]} value={f.session} onChange={set("session")} />
+                <FSelect label="Entry term" required placeholder="Select term" options={["Term 1", "Term 2", "Term 3"]} value={f.term} onChange={set("term")} />
                 <label className="grid gap-1.5">
                   <span className="text-sm font-medium">Admission date <span className="text-brand">*</span></span>
                   <div className="relative">
@@ -200,7 +209,7 @@ export default function Enroll() {
               </div>
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
                 <FSelect label="Class / grade" required placeholder="Select class" options={CLASSES} value={f.cls} onChange={set("cls")} />
-                <FSelect label="Class arm" placeholder="Select arm" options={["Gold", "Diamond", "Silver"]} />
+                <FSelect label="Class arm" placeholder="Select arm" options={["A", "B", "C", "Gold", "Diamond", "Silver"]} value={f.arm} onChange={set("arm")} />
                 <FInput label="Previous school" placeholder="Enter previous school" />
               </div>
               <p className="mt-3 text-xs text-slate-400">An admission number will be generated automatically when the student is enrolled.</p>
@@ -235,12 +244,12 @@ export default function Enroll() {
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
                 <FInput label="City / town" required placeholder="Enter city or town" />
                 <FSelect label="State / province" required placeholder="Select state or province"
-                  options={["Lagos", "Abuja", "Kano", "Rivers", "Ogun", "Kwara", "Other"]} />
+                  options={["Lagos", "Abuja", "Kano", "Rivers", "Ogun", "Kwara", "Other"]} value={f.state} onChange={set("state")} />
                 <FInput label="Postal code" placeholder="Enter postal code" />
               </div>
               <div className="mt-4">
                 <FSelect label="Country" required placeholder="Select country"
-                  options={["Nigeria", "Ghana", "United Kingdom", "United States", "Other"]} />
+                  options={["Nigeria", "Ghana", "United Kingdom", "United States", "Other"]} value={f.country} onChange={set("country")} />
               </div>
             </Section>
 

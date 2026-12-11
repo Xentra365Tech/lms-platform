@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, ChevronRight, Calendar, RefreshCw, Megaphone, CircleCheck, Landmark } from "lucide-react";
+import { Download, ChevronRight, Calendar, RefreshCw, Megaphone, CircleCheck, Landmark, Zap } from "lucide-react";
 import Breadcrumb from "../../components/Breadcrumb.tsx";
 import { useToast } from "../../context/AppContext.tsx";
 import StatusFooter from "../../components/StatusFooter.tsx";
@@ -184,7 +184,7 @@ export default function FeeOverview() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-sm">⚡ Flutterwave Gateway Webhook</span>
+                          <span className="inline-flex items-center gap-1 font-semibold text-sm"><Zap size={14} aria-hidden="true" /> Flutterwave Gateway Webhook</span>
                           <span className="size-2 rounded-full bg-green-500" />
                         </div>
                         <p className="text-xs font-medium text-green-600">Synchronized & Active</p>

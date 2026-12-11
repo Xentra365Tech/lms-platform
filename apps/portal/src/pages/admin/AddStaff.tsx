@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Calendar, Upload, UserPlus, BookOpen, Paperclip } from "lucide-react";
+import { Calendar, Info, Upload, UserPlus, BookOpen, Paperclip } from "lucide-react";
 import { useToast } from "../../context/AppContext.tsx";
 
 const STEPS = [
@@ -129,7 +129,7 @@ export default function AddStaff() {
               ))}
             </div>
             <div className="mt-4 rounded-2xl bg-white p-4">
-              <p className="flex items-center gap-1.5 text-sm font-semibold"><span className="text-brand">ℹ</span> Before you begin</p>
+              <p className="flex items-center gap-1.5 text-sm font-semibold"><Info size={14} className="text-brand" aria-hidden="true" /> Before you begin</p>
               <p className="mt-1.5 text-xs text-slate-500">Have the staff member's contact details, employment terms and supporting documents ready.</p>
               <p className="mt-2 text-xs text-slate-500">Missing some information? Save a draft and complete the record later.</p>
             </div>
