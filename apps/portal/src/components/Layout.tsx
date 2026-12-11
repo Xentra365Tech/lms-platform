@@ -3,47 +3,56 @@ import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar.tsx";
 import Topbar from "./Topbar.tsx";
 
+const SIDEBAR_STORAGE_KEY = "mightyed-sidebar-open";
+
 export default function Layout() {
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(
-    () => typeof window === "undefined" || window.innerWidth >= 1024
-  );
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    if (typeof window === "undefined") return true;
+    if (window.innerWidth < 1024) return false;
+    const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    return saved === null ? true : saved === "true";
+  });
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(min-width: 1024px)");
-    const updateSidebar = (event: MediaQueryListEvent) => setSidebarOpen(event.matches);
-    mediaQuery.addEventListener("change", updateSidebar);
-    return () => mediaQuery.removeEventListener("change", updateSidebar);
-  }, []);
+    if (typeof window !== "undefined" && window.innerWidth >= 1024) {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(sidebarOpen));
+    }
+  }, [sidebarOpen]);
 
   const variant = location.pathname.startsWith("/super-admin")
     ? "super-admin"
     : location.pathname.startsWith("/student")
       ? "student"
-      : "admin";
+      : location.pathname.startsWith("/teacher")
+        ? "teacher"
+        : "admin";
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[#F8F9FC]">
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         variant={variant}
       />
+
       {sidebarOpen && (
         <button
+          type="button"
           className="fixed inset-0 z-30 bg-slate-950/30 lg:hidden"
           aria-label="Close navigation"
           onClick={() => setSidebarOpen(false)}
         />
       )}
+
       <div
-        className={`min-w-0 transition-[margin] duration-200 ${
-          sidebarOpen ? "lg:ml-[272px]" : ""
+        className={`min-w-0 transition-[margin] duration-200 ease-in-out ${
+          sidebarOpen ? "lg:ml-[272px]" : "lg:ml-0"
         }`}
       >
         <Topbar
           sidebarOpen={sidebarOpen}
-          onOpen={() => setSidebarOpen((open) => !open)}
+          onOpen={() => setSidebarOpen((prev) => !prev)}
         />
         <main className="min-w-0 overflow-x-hidden p-4 sm:p-6">
           <Outlet />

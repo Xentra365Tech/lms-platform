@@ -38,6 +38,19 @@ import BroadcastAnnouncements from "./pages/admin/BroadcastAnnouncements.tsx";
 import DocumentBuilder from "./pages/admin/DocumentBuilder.tsx";
 import CreateTimetable from "./pages/admin/CreateTimetable.tsx";
 import Placeholder from "./pages/admin/Placeholder.tsx";
+import TeacherDashboard from "./pages/teacher/TeacherDashboard.tsx";
+import TakeClassAttendance from "./pages/teacher/TakeClassAttendance.tsx";
+import PostAssignment from "./pages/teacher/PostAssignment.tsx";
+import EnterExamMarks from "./pages/teacher/EnterExamMarks.tsx";
+import DailyAttendanceTracker from "./pages/teacher/DailyAttendanceTracker.tsx";
+import CurriculumPlanning from "./pages/teacher/CurriculumPlanner.tsx";
+import CreateLessonNote from "./pages/teacher/CreateLessonNote.tsx";
+import TimetableAllocation from "./pages/teacher/TimetableAllocation.tsx";
+import GradebookCA from "./pages/teacher/Gradebook.tsx";
+import PsychomotorAssessment from "./pages/teacher/PsychomotorAssessment.tsx";
+import AssignmentsPortal from "./pages/teacher/AssignmentsPortal.tsx";
+import StudentBehaviourLog from "./pages/teacher/StudentBehaviourLog.tsx";
+import IssueCommendation from "./pages/teacher/IssueCommendation.tsx";
 
 export default function App() {
   return (
@@ -59,6 +72,19 @@ export default function App() {
             <Route path="super-admin/features" element={<SuperAdminFeatures />} />
             <Route path="super-admin/broadcasts" element={<SuperAdminBroadcasts />} />
             <Route path="super-admin/audit" element={<SuperAdminAudit />} />
+            <Route path="teacher" element={<TeacherDashboard />} />
+            <Route path="teacher/attendance" element={<DailyAttendanceTracker />} />
+            <Route path="teacher/take-attendance" element={<TakeClassAttendance />} />
+            <Route path="teacher/curriculum" element={<CurriculumPlanning />} />
+            <Route path="teacher/lesson-note" element={<CreateLessonNote />} />
+            <Route path="teacher/timetable-allocation" element={<TimetableAllocation />} />
+            <Route path="teacher/gradebook" element={<GradebookCA />} />
+            <Route path="teacher/exam-marks" element={<EnterExamMarks />} />
+            <Route path="teacher/psychomotor" element={<PsychomotorAssessment />} />
+            <Route path="teacher/roster" element={<StudentBehaviourLog />} />
+            <Route path="teacher/commendation" element={<IssueCommendation />} />
+            <Route path="teacher/assignments" element={<AssignmentsPortal />} />
+            <Route path="teacher/post-assignment" element={<PostAssignment />} />
             <Route path="student" element={<StudentDashboard />} />
             <Route path="student/registration" element={<StudentSubjectRegistration />} />
             <Route path="student/timetable" element={<StudentTimetable />} />
