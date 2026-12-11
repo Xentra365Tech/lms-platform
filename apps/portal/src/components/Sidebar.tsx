@@ -49,18 +49,48 @@ const studentGroups = [
   ]},
 ];
 
+const superAdminGroups = [
+  { title: "Platform Overview", items: [
+    { to: "/super-admin", label: "Super Admin Dashboard", icon: DashboardIcon },
+  ]},
+  { title: "Tenant Management", items: [
+    { to: "/super-admin/schools", label: "Schools Directory", icon: PeopleIcon },
+    { to: "/super-admin/onboard", label: "Onboard New School", icon: EnrollmentIcon },
+  ]},
+  { title: "Plans, Billing & Quotas", items: [
+    { to: "/super-admin/plans", label: "Subscription Tiers", icon: FeeStructureIcon },
+    { to: "/super-admin/renewals", label: "School Renewals & Invoices", icon: InvoiceIcon },
+  ]},
+  { title: "Governance & System Controls", items: [
+    { to: "/super-admin/features", label: "Feature Flags", icon: ClassManagerIcon },
+    { to: "/super-admin/broadcasts", label: "Platform Broadcasts", icon: BroadcastIcon },
+    { to: "/super-admin/audit", label: "Audit Logs & Cross-Tenant Users", icon: RoleBasedIcon },
+  ]},
+];
+
 const link = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] hover:bg-slate-50 ${isActive ? "bg-indigo-50 font-semibold text-[#3f01ad]" : "text-[#45464d]"}`;
 
 interface SidebarProps {
   open: boolean;
   onClose: () => void;
-  variant?: "admin" | "student";
+  variant?: "admin" | "student" | "super-admin";
 }
 
 export default function Sidebar({ open, onClose, variant = "admin" }: SidebarProps) {
-  const groups = variant === "student" ? studentGroups : adminGroups;
-  const portalLabel = variant === "student" ? "Student Portal" : "Admin Portal";
+  const groups =
+    variant === "student"
+      ? studentGroups
+      : variant === "super-admin"
+        ? superAdminGroups
+        : adminGroups;
+
+  const portalLabel =
+    variant === "student"
+      ? "Student Portal"
+      : variant === "super-admin"
+        ? "Super Admin Control"
+        : "Admin Portal";
 
   return (
     <aside className={`fixed inset-y-0 left-0 z-40 flex h-screen w-[min(85vw,280px)] flex-col overflow-y-auto bg-white p-4 shadow-xl transition-transform duration-200 lg:shadow-none print:hidden ${open ? "translate-x-0" : "-translate-x-full"}`}>
@@ -74,7 +104,7 @@ export default function Sidebar({ open, onClose, variant = "admin" }: SidebarPro
           <div key={g.title}>
             <p className="mx-3 mb-1.5 mt-4 text-xs font-semibold uppercase tracking-wide text-[#45464d]">{g.title}</p>
             {g.items.map(({ to, label, icon: Icon }) => (
-              <NavLink key={to} to={to} end={to === "/admin" || to === "/student"} className={link} onClick={onClose}>
+              <NavLink key={to} to={to} end={to === "/admin" || to === "/student" || to === "/super-admin"} className={link} onClick={onClose}>
                 <span className="grid w-5 flex-none place-items-center"><Icon size={18} /></span> {label}
               </NavLink>
             ))}

@@ -2,6 +2,13 @@ import { Link } from "react-router-dom";
 
 const portalCards = [
   {
+    name: "Super Admin Control",
+    description:
+      "Multi-tenant SaaS control plane: onboard schools, manage subscriptions, quotas, feature flags, and NDPR audit logs.",
+    to: "/super-admin",
+    status: "Routes wired in App.tsx",
+  },
+  {
     name: "Admin Portal",
     description: "School administration, admissions, staff, fees, timetable, and report cards.",
     to: "/admin",
@@ -21,9 +28,10 @@ const portalCards = [
   },
   {
     name: "Student Portal",
-    description: "Student views under src/pages/student (Figma frames still need design review).",
+    description:
+      "JSS 1 – SS 3 subject registration, personal timetable, curriculum outlines, modules, videos, self-tests, and grades.",
     to: "/student",
-    status: "Files in src/pages/student",
+    status: "8 tabs wired in App.tsx",
   },
 ];
 
@@ -43,12 +51,20 @@ export default function DevPortals() {
               Select a portal below to jump straight into its screens while building.
             </p>
           </div>
-          <Link
-            to="/admin"
-            className="rounded-lg bg-[#BD4FFC] px-4 py-2 text-sm font-medium text-white hover:opacity-95"
-          >
-            Open Admin Dashboard
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              to="/super-admin"
+              className="rounded-lg border border-[#E5E5EF] bg-white px-4 py-2 text-sm font-medium text-[#3F01AD] hover:border-[#BD4FFC]"
+            >
+              Super Admin Control
+            </Link>
+            <Link
+              to="/admin"
+              className="rounded-lg bg-[#BD4FFC] px-4 py-2 text-sm font-medium text-white hover:opacity-95"
+            >
+              Open Admin Dashboard
+            </Link>
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
