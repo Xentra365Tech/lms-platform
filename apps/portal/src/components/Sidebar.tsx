@@ -148,20 +148,17 @@ export default function Sidebar({ open, onClose, variant = "admin" }: SidebarPro
       saved = {};
     }
 
+    const openGroup = activeGroup ?? groups.find(({ title }) => saved[title])?.title;
+
     return {
       pathname,
-      values: {
-        ...Object.fromEntries(groups.map(({ title }) => [title, saved[title] ?? false])),
-        ...(activeGroup ? { [activeGroup]: true } : {}),
-      },
+      values: Object.fromEntries(groups.map(({ title }) => [title, title === openGroup])),
     };
   });
 
   if (groupState.pathname !== pathname) {
-    const values = { ...groupState.values };
-    if (activeGroup) {
-      values[activeGroup] = true;
-    }
+    const openGroup = activeGroup ?? groups.find(({ title }) => groupState.values[title])?.title;
+    const values = Object.fromEntries(groups.map(({ title }) => [title, title === openGroup]));
     setGroupState({ pathname, values });
   }
 
@@ -197,10 +194,13 @@ export default function Sidebar({ open, onClose, variant = "admin" }: SidebarPro
                 }`}
                 aria-expanded={groupOpen}
                 aria-controls={panelId}
-                onClick={() => setGroupState((current) => ({
-                  ...current,
-                  values: { ...current.values, [title]: !current.values[title] },
-                }))}
+                onClick={() => setGroupState((current) => {
+                  const openGroup = current.values[title] ? null : title;
+                  return {
+                    ...current,
+                    values: Object.fromEntries(groups.map((group) => [group.title, group.title === openGroup])),
+                  };
+                })}
               >
                 <Icon size={18} className="flex-none" />
                 <span className="min-w-0 flex-1">{title}</span>
