@@ -24,19 +24,12 @@ interface TopbarProps {
 export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
   const nav = useNavigate();
   const location = useLocation();
-  const isSuperAdmin =
-    location.pathname === "/super-admin" || location.pathname.startsWith("/super-admin/");
-  const isTeacher =
-    location.pathname === "/teacher" || location.pathname.startsWith("/teacher/");
-  const isStudent =
-    location.pathname === "/student" || location.pathname.startsWith("/student/");
   const toast = useToast();
   const headerRef = useRef<HTMLElement>(null);
   const [q, setQ] = useState("");
   const [session, setSession] = useState(sessions[0]);
   const [open, setOpen] = useState<string | null>(null);
   const [notes, setNotes] = useState(initialNotes);
-  const toggle = (k: string) => setOpen(open === k ? null : k);
 
   useEffect(() => {
     const closeOnOutsidePointer = (e: PointerEvent) => {
@@ -47,6 +40,19 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
     document.addEventListener("pointerdown", closeOnOutsidePointer);
     return () => document.removeEventListener("pointerdown", closeOnOutsidePointer);
   }, []);
+
+  if (location.pathname === "/" || location.pathname === "/landing") {
+    return null;
+  }
+
+  const isSuperAdmin =
+    location.pathname === "/super-admin" || location.pathname.startsWith("/super-admin/");
+  const isTeacher =
+    location.pathname === "/teacher" || location.pathname.startsWith("/teacher/");
+  const isStudent =
+    location.pathname === "/student" || location.pathname.startsWith("/student/");
+
+  const toggle = (k: string) => setOpen(open === k ? null : k);
 
   const userName = isSuperAdmin
     ? "Darkieson"
@@ -70,6 +76,7 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
     >
       {!sidebarOpen && onOpen && (
         <button
+          type="button"
           className="icon-btn shrink-0"
           aria-label="Open sidebar"
           onClick={onOpen}
@@ -199,7 +206,7 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
                 className="pop-item"
                 onClick={() => {
                   setOpen(null);
-                  nav("/");
+                  nav("/dev-portals");
                 }}
               >
                 Dev Portals Switcher

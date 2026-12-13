@@ -1,8 +1,21 @@
 import { useEffect, useId, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
-  BookOpen, BookOpenCheck, ChevronDown, ClipboardCheck, GraduationCap, HeartHandshake,
-  Layers, LayoutDashboard, Megaphone, MessagesSquare, ShieldCheck, UserCog, Wallet, X,
+  BookOpen,
+  BookOpenCheck,
+  ChevronDown,
+  ClipboardCheck,
+  GraduationCap,
+  HeartHandshake,
+  Layers,
+  LayoutDashboard,
+  Megaphone,
+  MessagesSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ShieldCheck,
+  UserCog,
+  Wallet,
 } from "lucide-react";
 import logo from "../assets/logo.png";
 import { HelpIcon } from "./icons.tsx";
@@ -16,68 +29,118 @@ interface SidebarGroupConfig {
 
 const adminGroups: SidebarGroupConfig[] = [
   { title: "Overview", icon: LayoutDashboard, items: [{ to: "/admin", label: "Dashboard" }] },
-  { title: "Student Records Management", icon: GraduationCap, items: [
-    { to: "/Students", label: "Student Directory & Roster" },
-    { to: "/enrollment", label: "Enrollment & Class Promotion" },
-  ]},
-  { title: "Staff Management", icon: UserCog, items: [
-    { to: "/staff", label: "Staff Directory & Roles" },
-    { to: "/role-access", label: "Role-Based Access Control" },
-  ]},
-  { title: "Teacher & Class Allocation", icon: Layers, items: [
-    { to: "/teacher-management", label: "Teacher Management" },
-    { to: "/class-allocation", label: "Class & Subject Allocation" },
-  ]},
-  { title: "Fee Management & Financials", icon: Wallet, items: [
-    { to: "/fee-management", label: "Fee Management Overview" },
-    { to: "/fee-structure", label: "Fee Structure & Billing Setup" },
-    { to: "/invoices", label: "Invoice & Defaulters Mgt." },
-    { to: "/transactions", label: "Transaction History & Gateway" },
-  ]},
-  { title: "Academic & Exam Oversight", icon: BookOpenCheck, items: [
-    { to: "/timetable", label: "Class & Timetable Manager" },
-    { to: "/report-cards", label: "Exam & Report Card Generator" },
-  ]},
-  { title: "Communication & Administration", icon: Megaphone, items: [
-    { to: "/broadcast", label: "Broadcast & Announcements" },
-    { to: "/documents", label: "Document & Certificate Builder" },
-  ]},
+  {
+    title: "Student Records Management",
+    icon: GraduationCap,
+    items: [
+      { to: "/Students", label: "Student Directory & Roster" },
+      { to: "/enrollment", label: "Enrollment & Class Promotion" },
+    ],
+  },
+  {
+    title: "Staff Management",
+    icon: UserCog,
+    items: [
+      { to: "/staff", label: "Staff Directory & Roles" },
+      { to: "/role-access", label: "Role-Based Access Control" },
+    ],
+  },
+  {
+    title: "Teacher & Class Allocation",
+    icon: Layers,
+    items: [
+      { to: "/teacher-management", label: "Teacher Management" },
+      { to: "/class-allocation", label: "Class & Subject Allocation" },
+    ],
+  },
+  {
+    title: "Fee Management & Financials",
+    icon: Wallet,
+    items: [
+      { to: "/fee-management", label: "Fee Management Overview" },
+      { to: "/fee-structure", label: "Fee Structure & Billing Setup" },
+      { to: "/invoices", label: "Invoice & Defaulters Mgt." },
+      { to: "/transactions", label: "Transaction History & Gateway" },
+    ],
+  },
+  {
+    title: "Academic & Exam Oversight",
+    icon: BookOpenCheck,
+    items: [
+      { to: "/timetable", label: "Class & Timetable Manager" },
+      { to: "/report-cards", label: "Exam & Report Card Generator" },
+    ],
+  },
+  {
+    title: "Communication & Administration",
+    icon: Megaphone,
+    items: [
+      { to: "/broadcast", label: "Broadcast & Announcements" },
+      { to: "/documents", label: "Document & Certificate Builder" },
+    ],
+  },
 ];
 
 const studentGroups: SidebarGroupConfig[] = [
   { title: "Overview", icon: LayoutDashboard, items: [{ to: "/student", label: "Student Dashboard" }] },
-  { title: "Subject & Class Setup", icon: Layers, items: [
-    { to: "/student/registration", label: "Subject Registration" },
-    { to: "/student/timetable", label: "Class Timetable" },
-  ]},
-  { title: "Learning & Curriculum", icon: BookOpen, items: [
-    { to: "/student/outline", label: "Subjects Outline" },
-    { to: "/student/modules", label: "Modules & Textbooks" },
-    { to: "/student/videos", label: "Video Lessons" },
-  ]},
-  { title: "Assessments & Records", icon: GraduationCap, items: [
-    { to: "/student/assessments", label: "Self-Tests & Assignments" },
-    { to: "/student/grades", label: "Reports & Grades" },
-  ]},
+  {
+    title: "Subject & Class Setup",
+    icon: Layers,
+    items: [
+      { to: "/student/registration", label: "Subject Registration" },
+      { to: "/student/timetable", label: "Class Timetable" },
+    ],
+  },
+  {
+    title: "Learning & Curriculum",
+    icon: BookOpen,
+    items: [
+      { to: "/student/outline", label: "Subjects Outline" },
+      { to: "/student/modules", label: "Modules & Textbooks" },
+      { to: "/student/videos", label: "Video Lessons" },
+    ],
+  },
+  {
+    title: "Assessments & Records",
+    icon: GraduationCap,
+    items: [
+      { to: "/student/assessments", label: "Self-Tests & Assignments" },
+      { to: "/student/grades", label: "Reports & Grades" },
+    ],
+  },
 ];
 
 const superAdminGroups: SidebarGroupConfig[] = [
-  { title: "Platform Overview", icon: LayoutDashboard, items: [
-    { to: "/super-admin", label: "Super Admin Dashboard" },
-  ]},
-  { title: "Tenant Management", icon: ShieldCheck, items: [
-    { to: "/super-admin/schools", label: "Schools Directory" },
-    { to: "/super-admin/onboard", label: "Onboard New School" },
-  ]},
-  { title: "Plans, Billing & Quotas", icon: Wallet, items: [
-    { to: "/super-admin/plans", label: "Subscription Tiers" },
-    { to: "/super-admin/renewals", label: "School Renewals & Invoices" },
-  ]},
-  { title: "Governance & System Controls", icon: BookOpenCheck, items: [
-    { to: "/super-admin/features", label: "Feature Flags" },
-    { to: "/super-admin/broadcasts", label: "Platform Broadcasts" },
-    { to: "/super-admin/audit", label: "Audit Logs & Cross-Tenant Users" },
-  ]},
+  {
+    title: "Platform Overview",
+    icon: LayoutDashboard,
+    items: [{ to: "/super-admin", label: "Super Admin Dashboard" }],
+  },
+  {
+    title: "Tenant Management",
+    icon: ShieldCheck,
+    items: [
+      { to: "/super-admin/schools", label: "Schools Directory" },
+      { to: "/super-admin/onboard", label: "Onboard New School" },
+    ],
+  },
+  {
+    title: "Plans, Billing & Quotas",
+    icon: Wallet,
+    items: [
+      { to: "/super-admin/plans", label: "Subscription Tiers" },
+      { to: "/super-admin/renewals", label: "School Renewals & Invoices" },
+    ],
+  },
+  {
+    title: "Governance & System Controls",
+    icon: BookOpenCheck,
+    items: [
+      { to: "/super-admin/features", label: "Feature Flags" },
+      { to: "/super-admin/broadcasts", label: "Platform Broadcasts" },
+      { to: "/super-admin/audit", label: "Audit Logs & Cross-Tenant Users" },
+    ],
+  },
 ];
 
 const teacherGroups: SidebarGroupConfig[] = [
@@ -116,9 +179,7 @@ const teacherGroups: SidebarGroupConfig[] = [
   {
     title: "Communication & Parent Collab",
     icon: MessagesSquare,
-    items: [
-      { to: "/teacher/messaging", label: "Direct Parent Messaging" },
-    ],
+    items: [{ to: "/teacher/messaging", label: "Direct Parent Messaging" }],
   },
 ];
 
@@ -139,11 +200,15 @@ function matchesPath(pathname: string, to: string) {
 
 interface SidebarProps {
   open: boolean;
-  onClose: () => void;
+  onToggle: () => void;
   variant?: "admin" | "student" | "teacher" | "super-admin";
 }
 
-export default function Sidebar({ open, onClose, variant = "admin" }: SidebarProps) {
+export default function Sidebar({
+  open,
+  onToggle,
+  variant = "admin",
+}: SidebarProps) {
   const { pathname } = useLocation();
   const navId = useId();
   const groups =
@@ -190,86 +255,148 @@ export default function Sidebar({ open, onClose, variant = "admin" }: SidebarPro
   return (
     <aside
       id={navId}
-      className={`fixed inset-y-0 left-0 z-40 flex h-screen w-[min(85vw,280px)] flex-col overflow-hidden bg-white p-4 shadow-xl transition-[width,transform,padding] duration-200 lg:shadow-none print:hidden ${
-        open ? "translate-x-0" : "-translate-x-full lg:translate-x-0 lg:w-0 lg:overflow-hidden lg:p-0"
+      className={`fixed inset-y-0 left-0 z-40 flex h-screen flex-col overflow-hidden border-r border-slate-200/80 bg-white transition-[width,padding] duration-200 print:hidden ${
+        open ? "w-[264px] p-4 sm:w-[280px]" : "w-20 px-2.5 py-4"
       }`}
-      aria-hidden={!open}
-      inert={!open}
     >
-      <div className="flex flex-none items-center gap-2.5 px-1 pb-4">
-        <img src={logo} alt="Xentra" className="size-10" />
-        <div className="leading-tight">
-          <strong className="block text-lg">MightyEd</strong>
-          <span className="text-xs text-slate-500">{portalLabel}</span>
-        </div>
-        <button className="icon-btn ml-auto" aria-label="Close sidebar" onClick={onClose}>
-          <X size={20} />
+      <div
+        className={`flex flex-none items-center pb-4 ${
+          open ? "gap-2.5 px-1" : "flex-col gap-2 px-0"
+        }`}
+      >
+        <img src={logo} alt="MightyEd" className="size-9 shrink-0 sm:size-10" />
+        {open && (
+          <div className="min-w-0 leading-tight">
+            <strong className="block truncate text-base sm:text-lg">MightyEd</strong>
+            <span className="block truncate text-xs text-slate-500">{portalLabel}</span>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={onToggle}
+          title={open ? "Collapse sidebar" : "Expand sidebar"}
+          aria-label={open ? "Collapse sidebar" : "Expand sidebar"}
+          className={`icon-btn relative z-50 shrink-0 text-slate-600 hover:bg-slate-100 hover:text-[#3f01ad] ${
+            open ? "ml-auto" : "mx-auto"
+          }`}
+        >
+          {open ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto pr-1">
-        {groups.map((g) => {
-          const GroupIcon = g.icon;
-          const isOpen = expanded[g.title] ?? true;
-          return (
-            <div key={g.title} className="mt-3 first:mt-0">
-              <button
-                type="button"
-                onClick={() => toggleGroup(g.title)}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-[#45464d] hover:bg-slate-50"
-              >
-                <GroupIcon size={14} className="text-slate-500" />
-                <span className="flex-1">{g.title}</span>
-                <ChevronDown
-                  size={14}
-                  className={`text-slate-400 transition-transform ${isOpen ? "" : "-rotate-90"}`}
-                />
-              </button>
-              {isOpen && (
-                <div className="mt-0.5 space-y-0.5">
-                  {g.items.map(({ to, label }) => {
-                    const active = matchesPath(pathname, to);
-                    return (
-                      <NavLink
-                        key={to}
-                        to={to}
-                        end={["/admin", "/student", "/teacher", "/super-admin"].includes(to)}
-                        onClick={onClose}
-                        className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] hover:bg-slate-50 ${
-                          active ? "bg-indigo-50 font-semibold text-[#3f01ad]" : "text-[#45464d]"
-                        }`}
-                      >
-                        <span className={`size-1.5 rounded-full ${active ? "bg-[#3f01ad]" : "bg-slate-300"}`} />
-                        {label}
-                      </NavLink>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
+      <nav className="flex-1 overflow-y-auto pr-0.5">
+        {open ? (
+          groups.map((g) => {
+            const GroupIcon = g.icon;
+            const isOpen = expanded[g.title] ?? true;
+            return (
+              <div key={g.title} className="mt-3 first:mt-0">
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(g.title)}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-[#45464d] hover:bg-slate-50"
+                >
+                  <GroupIcon size={14} className="shrink-0 text-slate-500" />
+                  <span className="flex-1 truncate">{g.title}</span>
+                  <ChevronDown
+                    size={14}
+                    className={`shrink-0 text-slate-400 transition-transform ${
+                      isOpen ? "" : "-rotate-90"
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <div className="mt-0.5 space-y-0.5">
+                    {g.items.map(({ to, label }) => {
+                      const active = matchesPath(pathname, to);
+                      return (
+                        <NavLink
+                          key={to}
+                          to={to}
+                          end={["/admin", "/student", "/teacher", "/super-admin"].includes(to)}
+                          className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] hover:bg-slate-50 ${
+                            active
+                              ? "bg-indigo-50 font-semibold text-[#3f01ad]"
+                              : "text-[#45464d]"
+                          }`}
+                        >
+                          <span
+                            className={`size-1.5 shrink-0 rounded-full ${
+                              active ? "bg-[#3f01ad]" : "bg-slate-300"
+                            }`}
+                          />
+                          <span className="truncate">{label}</span>
+                        </NavLink>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        ) : (
+          <div className="flex flex-col items-center gap-2 pt-1">
+            {groups.map((g) => {
+              const GroupIcon = g.icon;
+              const primaryItem = g.items[0];
+              const active = g.items.some((item) => matchesPath(pathname, item.to));
+              return (
+                <NavLink
+                  key={g.title}
+                  to={primaryItem.to}
+                  end={["/admin", "/student", "/teacher", "/super-admin"].includes(
+                    primaryItem.to
+                  )}
+                  title={`${g.title} — ${primaryItem.label}`}
+                  className={`grid size-11 place-items-center rounded-xl transition-colors ${
+                    active
+                      ? "bg-indigo-50 text-[#3f01ad]"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                >
+                  <GroupIcon size={20} />
+                </NavLink>
+              );
+            })}
+          </div>
+        )}
       </nav>
 
-      <div className="-mx-4 -mb-4 mt-auto flex-none bg-indigo-50 p-4">
-        <NavLink
-          to="/help"
-          onClick={onClose}
-          className={({ isActive }) =>
-            `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] hover:bg-slate-50 ${
-              isActive ? "bg-indigo-50 font-semibold text-[#3f01ad]" : "text-[#45464d]"
-            }`
-          }
-        >
-          <span className="grid w-5 flex-none place-items-center">
-            <HelpIcon size={18} />
-          </span>
-          Help &amp; Support Center
-        </NavLink>
-        <div className="mt-2 flex justify-between rounded-lg bg-white p-3 text-xs">
-          System Core <b className="text-indigo-700">MightyEd v3.4</b>
+      {open ? (
+        <div className="-mx-4 -mb-4 mt-auto flex-none bg-indigo-50 p-4">
+          <NavLink
+            to="/help"
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] hover:bg-slate-50 ${
+                isActive ? "bg-indigo-50 font-semibold text-[#3f01ad]" : "text-[#45464d]"
+              }`
+            }
+          >
+            <span className="grid w-5 flex-none place-items-center">
+              <HelpIcon size={18} />
+            </span>
+            Help &amp; Support Center
+          </NavLink>
+          <div className="mt-2 flex justify-between rounded-lg bg-white p-3 text-xs">
+            System Core <b className="text-indigo-700">MightyEd v3.4</b>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="mt-auto flex flex-none justify-center pt-2">
+          <NavLink
+            to="/help"
+            title="Help & Support Center"
+            className={({ isActive }) =>
+              `grid size-11 place-items-center rounded-xl ${
+                isActive ? "bg-indigo-50 text-[#3f01ad]" : "text-slate-600 hover:bg-slate-100"
+              }`
+            }
+          >
+            <HelpIcon size={18} />
+          </NavLink>
+        </div>
+      )}
     </aside>
   );
 }

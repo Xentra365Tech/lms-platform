@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar.tsx";
 import Topbar from "./Topbar.tsx";
@@ -7,18 +7,29 @@ const SIDEBAR_STORAGE_KEY = "mightyed-sidebar-open";
 
 export default function Layout() {
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(() => {
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
     if (typeof window === "undefined") return true;
-    if (window.innerWidth < 1024) return false;
-    const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
-    return saved === null ? true : saved === "true";
+    try {
+      const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+      if (saved === "true") return true;
+      if (saved === "false") return false;
+    } catch {
+      // ignore storage errors
+    }
+    return window.innerWidth >= 1024;
   });
 
   useEffect(() => {
-    if (typeof window !== "undefined" && window.innerWidth >= 1024) {
+    try {
       window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(sidebarOpen));
+    } catch {
+      // ignore storage errors
     }
   }, [sidebarOpen]);
+
+  const handleToggleSidebar = useCallback(() => {
+    setSidebarOpen((prev) => !prev);
+  }, []);
 
   const variant = location.pathname.startsWith("/super-admin")
     ? "super-admin"
@@ -32,27 +43,18 @@ export default function Layout() {
     <div className="min-h-screen bg-[#F8F9FC]">
       <Sidebar
         open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
+        onToggle={handleToggleSidebar}
         variant={variant}
       />
 
-      {sidebarOpen && (
-        <button
-          type="button"
-          className="fixed inset-0 z-30 bg-slate-950/30 lg:hidden"
-          aria-label="Close navigation"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
       <div
         className={`min-w-0 transition-[margin] duration-200 ease-in-out ${
-          sidebarOpen ? "lg:ml-[272px]" : "lg:ml-0"
+          sidebarOpen ? "ml-[264px] sm:ml-[280px]" : "ml-20"
         }`}
       >
         <Topbar
           sidebarOpen={sidebarOpen}
-          onOpen={() => setSidebarOpen((prev) => !prev)}
+          onOpen={handleToggleSidebar}
         />
         <main className="min-w-0 overflow-x-hidden p-4 sm:p-6">
           <Outlet />

@@ -2,7 +2,12 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 
 export type PlanTier = "Starter" | "Standard" | "Enterprise";
 export type TenantStatus = "Active" | "Trial" | "Suspended";
-export type SchoolScope = "Nursery – Primary" | "JSS 1 – JSS 3" | "JSS 1 – SS 3" | "SS 1 – SS 3";
+export type SchoolScope =
+  | "Creche – Nursery – Primary"
+  | "JSS 1 – JSS 3"
+  | "SS 1 – SS 3"
+  | "JSS 1 – SS 3"
+  | "Creche – SS 3";
 
 export interface SchoolTenant {
   id: string;
@@ -97,8 +102,8 @@ const INITIAL_TENANTS: SchoolTenant[] = [
   },
   {
     id: "ten-2",
-    name: "Citadel of Knowledge International School",
-    subdomain: "citadel.mightyed.ng",
+    name: "MightyEd International School",
+    subdomain: "mightyed.mightyed.ng",
     state: "Kwara",
     lga: "Ilorin South",
     scope: "JSS 1 – SS 3",
@@ -110,7 +115,7 @@ const INITIAL_TENANTS: SchoolTenant[] = [
     storageLimitGb: 50,
     status: "Active",
     adminName: "Mrs. B. Ogunleye",
-    adminEmail: "admin@citadelknowledge.ng",
+    adminEmail: "admin@mightyed.ng",
     renewalDate: "20 Dec 2026",
     features: {
       videoLessons: true,

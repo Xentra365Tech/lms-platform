@@ -4,6 +4,7 @@ import { SuperAdminProvider } from "./context/SuperAdminContext.tsx";
 import Layout from "./components/Layout.tsx";
 import LayoutNoSidebar from "./components/LayoutNoSidebar.tsx";
 import DevPortals from "./pages/DevPortals.tsx";
+import LandingPage from "./pages/LandingPage.tsx";
 import StudentDashboard from "./pages/student/StudentDashboard.tsx";
 import StudentSubjectRegistration from "./pages/student/StudentSubjectRegistration.tsx";
 import StudentTimetable from "./pages/student/StudentTimetable.tsx";
@@ -58,7 +59,9 @@ export default function App() {
       <StudentProvider>
         <Routes>
           <Route element={<LayoutNoSidebar />}>
-            <Route index element={<DevPortals />} />
+            <Route index element={<LandingPage />} />
+            <Route path="landing" element={<LandingPage />} />
+            <Route path="dev-portals" element={<DevPortals />} />
             <Route path="enroll" element={<Enroll />} />
             <Route path="add-staff" element={<AddStaff />} />
             <Route path="create-timetable" element={<CreateTimetable />} />
