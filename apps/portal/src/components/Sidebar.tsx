@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
   BookOpen,
@@ -110,41 +110,6 @@ const studentGroups: SidebarGroupConfig[] = [
   },
 ];
 
-const parentGroups: SidebarGroupConfig[] = [
-  {
-    title: "OVERVIEW",
-    icon: LayoutDashboard,
-    items: [
-      { to: "/parent", label: "Parent Dashboard" },
-    ],
-  },
-  {
-    title: "ACADEMIC PERFORMANCE TRACKING",
-    icon: GraduationCap,
-    items: [
-      { to: "/parent/report-cards", label: "Terminal Report Cards" },
-      { to: "/parent/homework", label: "Homework & Project Tracker" },
-      { to: "/parent/attendance", label: "Attendance & Absence" },
-    ],
-  },
-  {
-    title: "FINANCIAL MGT. & FEE PAYMENTS",
-    icon: Wallet,
-    items: [
-      { to: "/parent/tuition-bills", label: "Tuition, Bills & Payment" },
-      { to: "/parent/payment-history", label: "Payment History & Receipt" },
-    ],
-  },
-  {
-    title: "SCHOOL COMMUNICATION & SCHEDULING",
-    icon: MessagesSquare,
-    items: [
-      { to: "/parent/calendar", label: "School Calendar" },
-      { to: "/parent/messages", label: "School Updates & Messages" },
-    ],
-  },
-];
-
 const superAdminGroups: SidebarGroupConfig[] = [
   {
     title: "Platform Overview",
@@ -222,14 +187,13 @@ const groupStorageKeys = {
   admin: "mightyed-admin-nav",
   teacher: "mightyed-teacher-nav",
   student: "mightyed-student-nav",
-  parent: "mightyed-parent-nav",
   "super-admin": "mightyed-super-admin-nav",
 } as const;
 
 function matchesPath(pathname: string, to: string) {
   const currentPath = pathname.toLowerCase();
   const targetPath = to.toLowerCase();
-  return targetPath === "/" || ["/admin", "/parent", "/student", "/teacher", "/super-admin"].includes(targetPath)
+  return targetPath === "/" || ["/admin", "/student", "/teacher", "/super-admin"].includes(targetPath)
     ? currentPath === targetPath
     : currentPath === targetPath || currentPath.startsWith(`${targetPath}/`);
 }
@@ -237,59 +201,44 @@ function matchesPath(pathname: string, to: string) {
 interface SidebarProps {
   open: boolean;
   onToggle: () => void;
-  onExpand: () => void;
-  collapsed: boolean;
-  isMobile: boolean;
-  variant?: "admin" | "student" | "parent" | "teacher" | "super-admin";
+  variant?: "admin" | "student" | "teacher" | "super-admin";
 }
 
-export default function Sidebar({ open, onClose, variant = "admin" }: SidebarProps) {
+export default function Sidebar({
+  open,
+  onToggle,
+  variant = "admin",
+}: SidebarProps) {
   const { pathname } = useLocation();
   const navId = useId();
   const groups =
     variant === "student"
       ? studentGroups
-      : variant === "parent"
-        ? parentGroups
-        : variant === "teacher"
-          ? teacherGroups
-          : variant === "super-admin"
-            ? superAdminGroups
-            : adminGroups;
+      : variant === "teacher"
+        ? teacherGroups
+        : variant === "super-admin"
+          ? superAdminGroups
+          : adminGroups;
 
   const portalLabel =
     variant === "student"
       ? "Student Portal"
-      : variant === "parent"
-        ? "Parent Portal"
-        : variant === "teacher"
-          ? "Teacher Portal"
-          : variant === "super-admin"
-            ? "Super Admin Control"
-            : "Admin Portal";
+      : variant === "teacher"
+        ? "Teacher Portal"
+        : variant === "super-admin"
+          ? "Super Admin Control"
+          : "Admin Portal";
 
   const storageKey = groupStorageKeys[variant];
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
     try {
       const saved = window.localStorage.getItem(storageKey);
-      if (saved) {
-        const savedGroups = JSON.parse(saved) as Record<string, boolean>;
-        if (variant === "parent") {
-          return Object.fromEntries(
-            groups.map((group) => [group.title, Boolean(savedGroups[group.title])])
-          );
-        }
-        const firstOpenGroup = groups.find((group) => savedGroups[group.title]);
-        return Object.fromEntries(
-          groups.map((group) => [group.title, group.title === firstOpenGroup?.title])
-        );
-      }
+      if (saved) return JSON.parse(saved) as Record<string, boolean>;
     } catch {
       // ignore storage errors
     }
-    return Object.fromEntries(groups.map((group, index) => [group.title, index === 0]));
+    return Object.fromEntries(groups.map((g) => [g.title, true]));
   });
-  const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     try {
@@ -299,127 +248,155 @@ export default function Sidebar({ open, onClose, variant = "admin" }: SidebarPro
     }
   }, [expanded, storageKey]);
 
-  useEffect(() => () => {
-    if (hoverCloseTimer.current !== null) clearTimeout(hoverCloseTimer.current);
-  }, []);
-
-  const setGroupOpen = (title: string, isOpen: boolean) => {
-    if (variant === "parent") {
-      setExpanded((previous) => ({ ...previous, [title]: isOpen }));
-      return;
-    }
-    setExpanded(Object.fromEntries(groups.map((group) => [group.title, isOpen && group.title === title])));
-  };
   const toggleGroup = (title: string) => {
-    if (variant === "parent") {
-      setExpanded((previous) => ({ ...previous, [title]: !(previous[title] ?? false) }));
-      return;
-    }
-    setExpanded((previous) => {
-      const shouldOpen = !(previous[title] ?? false);
-      return Object.fromEntries(
-        groups.map((group) => [group.title, shouldOpen && group.title === title])
-      );
-    });
-  };
-  const handleMouseEnter = () => {
-    if (hoverCloseTimer.current !== null) {
-      clearTimeout(hoverCloseTimer.current);
-      hoverCloseTimer.current = null;
-    }
-    if (!isMobile && collapsed) onExpand();
-  };
-  const handleMouseLeave = () => {
-    if (isMobile || !open) return;
-    hoverCloseTimer.current = setTimeout(() => {
-      hoverCloseTimer.current = null;
-      onClose();
-    }, 140);
+    setExpanded((prev) => ({ ...prev, [title]: !(prev[title] ?? true) }));
   };
 
   return (
     <aside
       id={navId}
-      className={`fixed inset-y-0 left-0 z-40 flex h-screen w-[min(85vw,280px)] flex-col overflow-hidden bg-white p-4 shadow-xl transition-[width,transform,padding] duration-200 lg:shadow-none print:hidden ${
-        open ? "translate-x-0" : "-translate-x-full lg:translate-x-0 lg:w-0 lg:overflow-hidden lg:p-0"
+      className={`fixed inset-y-0 left-0 z-40 flex h-screen flex-col overflow-hidden border-r border-slate-200/80 bg-white transition-[width,padding] duration-200 print:hidden ${
+        open ? "w-[264px] p-4 sm:w-[280px]" : "w-20 px-2.5 py-4"
       }`}
-      aria-hidden={!open}
-      inert={!open}
     >
-      <div className="flex flex-none items-center gap-2.5 px-1 pb-4">
-        <img src={logo} alt="Xentra" className="size-10" />
-        <div className="leading-tight">
-          <strong className="block text-lg">MightyEd</strong>
-          <span className="text-xs text-slate-500">{portalLabel}</span>
-        </div>
-        <button className="icon-btn ml-auto" aria-label="Close sidebar" onClick={onClose}>
-          <X size={20} />
+      <div
+        className={`flex flex-none items-center pb-4 ${
+          open ? "gap-2.5 px-1" : "flex-col gap-2 px-0"
+        }`}
+      >
+        <img src={logo} alt="MightyEd" className="size-9 shrink-0 sm:size-10" />
+        {open && (
+          <div className="min-w-0 leading-tight">
+            <strong className="block truncate text-base sm:text-lg">MightyEd</strong>
+            <span className="block truncate text-xs text-slate-500">{portalLabel}</span>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={onToggle}
+          title={open ? "Collapse sidebar" : "Expand sidebar"}
+          aria-label={open ? "Collapse sidebar" : "Expand sidebar"}
+          className={`icon-btn relative z-50 shrink-0 text-slate-600 hover:bg-slate-100 hover:text-[#3f01ad] ${
+            open ? "ml-auto" : "mx-auto"
+          }`}
+        >
+          {open ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto pr-1">
-        {groups.map((g) => {
-          const GroupIcon = g.icon;
-          const isOpen = expanded[g.title] ?? true;
-          return (
-            <div key={g.title} className="mt-3 first:mt-0">
-              <button
-                type="button"
-                onClick={() => toggleGroup(g.title)}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-[#45464d] hover:bg-slate-50"
-              >
-                <GroupIcon size={14} className="text-slate-500" />
-                <span className="flex-1">{g.title}</span>
-                <ChevronDown
-                  size={14}
-                  className={`text-slate-400 transition-transform ${isOpen ? "" : "-rotate-90"}`}
-                />
-              </button>
-              {isOpen && (
-                <div className="mt-0.5 space-y-0.5">
-                  {g.items.map(({ to, label }) => {
-                    const active = matchesPath(pathname, to);
-                    return (
-                      <NavLink
-                        key={to}
-                        to={to}
-                        end={["/admin", "/student", "/teacher", "/super-admin"].includes(to)}
-                        onClick={onClose}
-                        className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] hover:bg-slate-50 ${
-                          active ? "bg-indigo-50 font-semibold text-[#3f01ad]" : "text-[#45464d]"
-                        }`}
-                      >
-                        <span className={`size-1.5 rounded-full ${active ? "bg-[#3f01ad]" : "bg-slate-300"}`} />
-                        {label}
-                      </NavLink>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
+      <nav className="flex-1 overflow-y-auto pr-0.5">
+        {open ? (
+          groups.map((g) => {
+            const GroupIcon = g.icon;
+            const isOpen = expanded[g.title] ?? true;
+            return (
+              <div key={g.title} className="mt-3 first:mt-0">
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(g.title)}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-[#45464d] hover:bg-slate-50"
+                >
+                  <GroupIcon size={14} className="shrink-0 text-slate-500" />
+                  <span className="flex-1 truncate">{g.title}</span>
+                  <ChevronDown
+                    size={14}
+                    className={`shrink-0 text-slate-400 transition-transform ${
+                      isOpen ? "" : "-rotate-90"
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <div className="mt-0.5 space-y-0.5">
+                    {g.items.map(({ to, label }) => {
+                      const active = matchesPath(pathname, to);
+                      return (
+                        <NavLink
+                          key={to}
+                          to={to}
+                          end={["/admin", "/student", "/teacher", "/super-admin"].includes(to)}
+                          className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] hover:bg-slate-50 ${
+                            active
+                              ? "bg-indigo-50 font-semibold text-[#3f01ad]"
+                              : "text-[#45464d]"
+                          }`}
+                        >
+                          <span
+                            className={`size-1.5 shrink-0 rounded-full ${
+                              active ? "bg-[#3f01ad]" : "bg-slate-300"
+                            }`}
+                          />
+                          <span className="truncate">{label}</span>
+                        </NavLink>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        ) : (
+          <div className="flex flex-col items-center gap-2 pt-1">
+            {groups.map((g) => {
+              const GroupIcon = g.icon;
+              const primaryItem = g.items[0];
+              const active = g.items.some((item) => matchesPath(pathname, item.to));
+              return (
+                <NavLink
+                  key={g.title}
+                  to={primaryItem.to}
+                  end={["/admin", "/student", "/teacher", "/super-admin"].includes(
+                    primaryItem.to
+                  )}
+                  title={`${g.title} — ${primaryItem.label}`}
+                  className={`grid size-11 place-items-center rounded-xl transition-colors ${
+                    active
+                      ? "bg-indigo-50 text-[#3f01ad]"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                >
+                  <GroupIcon size={20} />
+                </NavLink>
+              );
+            })}
+          </div>
+        )}
       </nav>
 
-      <div className="-mx-4 -mb-4 mt-auto flex-none bg-indigo-50 p-4">
-        <NavLink
-          to="/help"
-          onClick={onClose}
-          className={({ isActive }) =>
-            `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] hover:bg-slate-50 ${
-              isActive ? "bg-indigo-50 font-semibold text-[#3f01ad]" : "text-[#45464d]"
-            }`
-          }
-        >
-          <span className="grid w-5 flex-none place-items-center">
-            <HelpIcon size={18} />
-          </span>
-          Help &amp; Support Center
-        </NavLink>
-        <div className="mt-2 flex justify-between rounded-lg bg-white p-3 text-xs">
-          System Core <b className="text-indigo-700">MightyEd v3.4</b>
+      {open ? (
+        <div className="-mx-4 -mb-4 mt-auto flex-none bg-indigo-50 p-4">
+          <NavLink
+            to="/help"
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] hover:bg-slate-50 ${
+                isActive ? "bg-indigo-50 font-semibold text-[#3f01ad]" : "text-[#45464d]"
+              }`
+            }
+          >
+            <span className="grid w-5 flex-none place-items-center">
+              <HelpIcon size={18} />
+            </span>
+            Help &amp; Support Center
+          </NavLink>
+          <div className="mt-2 flex justify-between rounded-lg bg-white p-3 text-xs">
+            System Core <b className="text-indigo-700">MightyEd v3.4</b>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="mt-auto flex flex-none justify-center pt-2">
+          <NavLink
+            to="/help"
+            title="Help & Support Center"
+            className={({ isActive }) =>
+              `grid size-11 place-items-center rounded-xl ${
+                isActive ? "bg-indigo-50 text-[#3f01ad]" : "text-slate-600 hover:bg-slate-100"
+              }`
+            }
+          >
+            <HelpIcon size={18} />
+          </NavLink>
+        </div>
+      )}
     </aside>
   );
 }
