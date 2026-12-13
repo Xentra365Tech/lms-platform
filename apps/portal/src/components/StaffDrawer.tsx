@@ -55,7 +55,7 @@ export default function StaffDrawer({ staff, onClose }) {
   const isAcademic = ["academic", "teacher", "faculty"].includes(staff.roleTone);
 
   return (
-    <div className="fixed bottom-0 right-0 top-40 z-40 flex w-[380px] flex-col rounded-2xl border border-slate-200 bg-white shadow-xl">
+    <div className="fixed bottom-0 right-0 top-40 z-40 flex w-[min(100vw,380px)] flex-col rounded-2xl border border-slate-200 bg-white shadow-xl">
       {/* header */}
       <div className="flex items-start justify-between rounded-t-2xl bg-purple-50 px-4 py-3">
         <div>

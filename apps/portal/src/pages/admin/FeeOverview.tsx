@@ -94,7 +94,7 @@ export default function FeeOverview() {
                   <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-medium text-brand">Secondary Wing</span>
                   <p className="mt-1 text-xs text-slate-500">Comparative intake targets versus outstanding receivables per grade tier</p>
                 </div>
-                <div className="flex gap-3 text-xs text-slate-500">
+                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
                   <span className="flex items-center gap-1"><i className="size-2 rounded-full bg-green-500" /> Collected (₦298.2M)</span>
                   <span className="flex items-center gap-1"><i className="size-2 rounded-full bg-orange-400" /> Outstanding (₦87.3M)</span>
                   <span className="font-semibold text-slate-700">Amount (₦)</span>

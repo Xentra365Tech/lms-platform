@@ -87,7 +87,7 @@ export default function CreateTimetable() {
     <div className="bg-slate-50 min-h-screen">
       {/* simple breadcrumb (no sidebar) */}
       <div className="border-b border-slate-100 bg-white px-6 py-3">
-        <nav className="flex items-center gap-2 text-sm text-slate-600">
+        <nav className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
           <span>Administration</span><span className="text-slate-300">›</span>
           <Link to="/timetable" className="hover:text-brand">Class & Timetable Manager</Link>
           <span className="text-slate-300">›</span>
@@ -95,7 +95,7 @@ export default function CreateTimetable() {
         </nav>
       </div>
 
-      <div className="p-6 sm:p-8">
+      <div className="p-4 sm:p-8">
         {/* header */}
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -197,7 +197,7 @@ export default function CreateTimetable() {
             <p className="mb-3 text-xs text-slate-400">Choose an open period; then assign a lesson in the editor.</p>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] border-collapse">
+              <table className="w-full min-w-160 border-collapse">
                 <thead>
                   <tr>
                     <th className="w-24 py-2 pr-3 text-left text-xs font-semibold text-slate-500">TIME</th>
@@ -317,7 +317,7 @@ export default function CreateTimetable() {
 
         {/* subject-hour planning */}
         <section className="mb-6 rounded-2xl bg-white p-5 shadow-sm">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-semibold">Subject-hour planning</h2>
               <p className="text-xs text-slate-500">Example weekly targets. Count only lessons already in the grid.</p>
@@ -327,47 +327,49 @@ export default function CreateTimetable() {
               <p className="text-xs text-slate-500">{totalScheduled}/{totalRequired} h scheduled</p>
             </div>
           </div>
-          <table className="w-full border-collapse text-sm">
-            <thead><tr className="border-b border-slate-200">
-              {["SUBJECT","Required / week","Scheduled","Remaining","Allocation"].map(h=>(
-                <th key={h} className="py-2.5 pr-4 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">{h}</th>
-              ))}
-            </tr></thead>
-            <tbody>
-              {SUBJECTS_REQ.map((s)=>{
-                const sched = counts[s.name]||0;
-                const rem = s.required - sched;
-                const met = rem<=0;
-                return (
-                  <tr key={s.name} className="border-t border-slate-100">
-                    <td className="py-3 pr-4 font-medium">{s.name}</td>
-                    <td className="py-3 pr-4 text-slate-500">{s.required} h</td>
-                    <td className="py-3 pr-4">{sched} h</td>
-                    <td className={`py-3 pr-4 font-semibold ${met?"text-green-600":rem===1?"text-orange-500":"text-red-500"}`}>
-                      {met ? "0 h · Met" : `${rem} h`}
-                    </td>
-                    <td className="py-3 pr-4">
-                      <div className="h-2 w-32 overflow-hidden rounded-full bg-slate-200">
-                        <div className={`h-full rounded-full ${met?"bg-green-500":"bg-brand"}`} style={{width:`${Math.min(100,(sched/s.required)*100)}%`}}/>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-              <tr className="border-t-2 border-slate-200 font-semibold">
-                <td className="py-3 pr-4">Weekly total</td>
-                <td className="py-3 pr-4">{totalRequired} h</td>
-                <td className="py-3 pr-4">{totalScheduled} h</td>
-                <td className={`py-3 pr-4 ${remaining>0?"text-orange-500":"text-green-600"}`}>{remaining} h</td>
-                <td className="py-3 pr-4 text-xs text-slate-500">{remaining} open periods</td>
-              </tr>
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-140 border-collapse text-sm">
+              <thead><tr className="border-b border-slate-200">
+                {["SUBJECT","Required / week","Scheduled","Remaining","Allocation"].map(h=>(
+                  <th key={h} className="py-2.5 pr-4 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">{h}</th>
+                ))}
+              </tr></thead>
+              <tbody>
+                {SUBJECTS_REQ.map((s)=>{
+                  const sched = counts[s.name]||0;
+                  const rem = s.required - sched;
+                  const met = rem<=0;
+                  return (
+                    <tr key={s.name} className="border-t border-slate-100">
+                      <td className="py-3 pr-4 font-medium">{s.name}</td>
+                      <td className="py-3 pr-4 text-slate-500">{s.required} h</td>
+                      <td className="py-3 pr-4">{sched} h</td>
+                      <td className={`py-3 pr-4 font-semibold ${met?"text-green-600":rem===1?"text-orange-500":"text-red-500"}`}>
+                        {met ? "0 h · Met" : `${rem} h`}
+                      </td>
+                      <td className="py-3 pr-4">
+                        <div className="h-2 w-32 overflow-hidden rounded-full bg-slate-200">
+                          <div className={`h-full rounded-full ${met?"bg-green-500":"bg-brand"}`} style={{width:`${Math.min(100,(sched/s.required)*100)}%`}}/>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                <tr className="border-t-2 border-slate-200 font-semibold">
+                  <td className="py-3 pr-4">Weekly total</td>
+                  <td className="py-3 pr-4">{totalRequired} h</td>
+                  <td className="py-3 pr-4">{totalScheduled} h</td>
+                  <td className={`py-3 pr-4 ${remaining>0?"text-orange-500":"text-green-600"}`}>{remaining} h</td>
+                  <td className="py-3 pr-4 text-xs text-slate-500">{remaining} open periods</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         {/* bottom warning */}
         {remaining > 0 && (
-          <div className="mb-6 flex items-center gap-3 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3">
+          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3">
             <span className="size-2 flex-none rounded-full bg-orange-500"/>
             <p className="text-sm font-semibold text-orange-700">{remaining} subject hours still to plan</p>
             <p className="text-sm text-orange-600">Fill the remaining periods and check teacher availability before creating. You can save an incomplete draft.</p>
@@ -376,9 +378,9 @@ export default function CreateTimetable() {
       </div>
 
       {/* sticky footer */}
-      <div className="sticky bottom-0 flex items-center justify-between border-t border-slate-200 bg-white px-6 py-4 shadow-lg">
+      <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-4 shadow-lg sm:px-6">
         <Link to="/timetable" className="btn btn-ghost text-sm">Cancel</Link>
-        <div className="flex items-center gap-4">
+        <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:gap-4">
           <span className="text-xs text-slate-400">Draft only · Not yet created</span>
           <button className="btn btn-ghost text-sm" onClick={()=>toast("Draft saved — "+name)}>Save draft</button>
           <button className="btn btn-primary text-sm" disabled={remaining>0}

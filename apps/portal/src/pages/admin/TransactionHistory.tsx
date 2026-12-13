@@ -125,10 +125,11 @@ export default function TransactionHistory() {
                 <span className="flex items-center gap-1.5 text-xs text-slate-500"><span className="size-2 rounded-full bg-green-500" /> Auto-Sync: 12s ago</span>
               </div>
 
-              <table className="w-full min-w-160 border-collapse text-sm">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200">
-                    <th className="py-3 pl-4"><input type="checkbox" className="size-4 accent-brand" checked={filteredTxns.length > 0 && filteredTxns.every((t) => selectedRefs.has(t.ref))} onChange={() => {
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-160 border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200">
+                      <th className="py-3 pl-4"><input type="checkbox" className="size-4 accent-brand" checked={filteredTxns.length > 0 && filteredTxns.every((t) => selectedRefs.has(t.ref))} onChange={() => {
                       const allSelected = filteredTxns.every((t) => selectedRefs.has(t.ref));
                       setSelectedRefs((current) => {
                         const next = new Set(current);
@@ -137,36 +138,37 @@ export default function TransactionHistory() {
                       });
                       if (allSelected && selected && filteredTxns.some((t) => t.ref === selected.ref)) setSelected(null);
                       if (!allSelected && filteredTxns.length > 0) setSelected(filteredTxns[0]);
-                    }} /></th>
-                    {["TX REF & DATE","STUDENT & PARENT INFO","INVOICE REF","CHANNEL"].map(h=>(
-                      <th key={h} className="py-3 pr-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredTxns.map((t)=>(
-                    <tr key={t.ref} onClick={()=>setSelected(t)}
-                      className={`border-t border-slate-100 cursor-pointer ${selected?.ref===t.ref?"bg-blue-50":"hover:bg-slate-50"}`}>
-                      <td className="py-3 pl-4" onClick={e=>e.stopPropagation()}>
-                        <input type="checkbox" className="size-4 accent-brand" checked={selectedRefs.has(t.ref)} onChange={() => toggleTransaction(t)} />
-                      </td>
-                      <td className="py-3 pr-3">
-                        <p className={`font-mono text-sm font-semibold ${t.status==="pending"?"text-brand":""}`}>{t.ref}</p>
-                        <p className="text-xs text-slate-500">{t.date}</p>
-                      </td>
-                      <td className="py-3 pr-3">
-                        <p className="font-semibold">{t.name} <span className="text-xs font-normal text-slate-500">({t.cls})</span></p>
-                        <p className="text-xs text-slate-500">{t.parent}</p>
-                      </td>
-                      <td className="py-3 pr-3"><span className="font-mono text-xs font-semibold text-brand">{t.inv}</span></td>
-                      <td className="py-3 pr-3"><span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${t.cc}`}><Landmark size={12}/> {t.channel}</span></td>
+                      }} /></th>
+                      {["TX REF & DATE","STUDENT & PARENT INFO","INVOICE REF","CHANNEL"].map(h=>(
+                        <th key={h} className="py-3 pr-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">{h}</th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div className="flex items-center justify-between border-t border-slate-100 p-3 text-sm text-slate-500">
+                  </thead>
+                  <tbody>
+                    {filteredTxns.map((t)=>(
+                      <tr key={t.ref} onClick={()=>setSelected(t)}
+                        className={`border-t border-slate-100 cursor-pointer ${selected?.ref===t.ref?"bg-blue-50":"hover:bg-slate-50"}`}>
+                        <td className="py-3 pl-4" onClick={e=>e.stopPropagation()}>
+                          <input type="checkbox" className="size-4 accent-brand" checked={selectedRefs.has(t.ref)} onChange={() => toggleTransaction(t)} />
+                        </td>
+                        <td className="py-3 pr-3">
+                          <p className={`font-mono text-sm font-semibold ${t.status==="pending"?"text-brand":""}`}>{t.ref}</p>
+                          <p className="text-xs text-slate-500">{t.date}</p>
+                        </td>
+                        <td className="py-3 pr-3">
+                          <p className="font-semibold">{t.name} <span className="text-xs font-normal text-slate-500">({t.cls})</span></p>
+                          <p className="text-xs text-slate-500">{t.parent}</p>
+                        </td>
+                        <td className="py-3 pr-3"><span className="font-mono text-xs font-semibold text-brand">{t.inv}</span></td>
+                        <td className="py-3 pr-3"><span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${t.cc}`}><Landmark size={12}/> {t.channel}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 p-3 text-sm text-slate-500">
                 <span>Showing {filteredTxns.length} matching transaction logs</span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <select className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"><option>10 per page</option></select>
                   {["‹","1","2","3","…","125","›"].map(p=>(
                     <button key={p} disabled={p === "…" } onClick={() => {

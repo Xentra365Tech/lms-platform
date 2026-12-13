@@ -449,37 +449,39 @@ export default function AssignmentHomeworkPortal() {
                   </p>
 
                   <h3 className="mt-4 text-xs font-bold text-ink">2. Experimental Data Records</h3>
-                  <table className="mt-1.5 w-full border-collapse text-[10px]">
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50 text-left text-slate-500">
-                        <th className="py-1.5 px-2">ANGLE (θ)</th>
-                        <th className="py-1.5 px-2">TRIAL 1 (M)</th>
-                        <th className="py-1.5 px-2">TRIAL 2 (M)</th>
-                        <th className="py-1.5 px-2">TRIAL 3 (M)</th>
-                        <th className="py-1.5 px-2">MEAN RANGE (M)</th>
-                        <th className="py-1.5 px-2">THEORETICAL R (M)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {[
-                        ["15°", "0.91", "0.93", "0.92", "0.920", "0.921"],
-                        ["30°", "1.57", "1.60", "1.58", "1.583", "1.595"],
-                        ["45° (Max)", "1.83", "1.85", "1.84", "1.840", "1.841"],
-                        ["60°", "1.56", "1.58", "1.57", "1.570", "1.595"],
-                      ].map((row, i) => (
-                        <tr key={i}>
-                          {row.map((cell, ci) => (
-                            <td
-                              key={ci}
-                              className={`py-1.5 px-2 ${ci === 4 ? "font-bold text-brand" : "text-slate-700"}`}
-                            >
-                              {cell}
-                            </td>
-                          ))}
+                  <div className="overflow-x-auto">
+                    <table className="mt-1.5 w-full min-w-[480px] border-collapse text-[10px]">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-slate-50 text-left text-slate-500">
+                          <th className="py-1.5 px-2">ANGLE (θ)</th>
+                          <th className="py-1.5 px-2">TRIAL 1 (M)</th>
+                          <th className="py-1.5 px-2">TRIAL 2 (M)</th>
+                          <th className="py-1.5 px-2">TRIAL 3 (M)</th>
+                          <th className="py-1.5 px-2">MEAN RANGE (M)</th>
+                          <th className="py-1.5 px-2">THEORETICAL R (M)</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {[
+                          ["15°", "0.91", "0.93", "0.92", "0.920", "0.921"],
+                          ["30°", "1.57", "1.60", "1.58", "1.583", "1.595"],
+                          ["45° (Max)", "1.83", "1.85", "1.84", "1.840", "1.841"],
+                          ["60°", "1.56", "1.58", "1.57", "1.570", "1.595"],
+                        ].map((row, i) => (
+                          <tr key={i}>
+                            {row.map((cell, ci) => (
+                              <td
+                                key={ci}
+                                className={`py-1.5 px-2 ${ci === 4 ? "font-bold text-brand" : "text-slate-700"}`}
+                              >
+                                {cell}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
 
                   <div className="mt-4 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3">
                     <p className="flex items-center gap-1 text-[10px] font-bold text-brand"><MessageSquare size={12} aria-hidden="true" /> MR. ADEYEMI NOTE:</p>

@@ -123,7 +123,7 @@ export default function TeacherDashboard() {
                       {s.current && <p className="mt-0.5 text-[11px] font-semibold text-orange-600">● {s.status}</p>}
                     </div>
                     {s.current && (
-                      <div className="flex gap-2 flex-none">
+                      <div className="flex min-w-0 flex-wrap gap-2">
                         <button className="btn btn-ghost btn-sm text-xs" onClick={() => toast("Opening lesson plan...")}>View Lesson Plan</button>
                         <button className="btn btn-primary btn-sm text-xs" onClick={() => nav("/teacher/attendance/take")}>Start Class & Roll →</button>
                       </div>

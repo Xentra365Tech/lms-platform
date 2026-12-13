@@ -25,7 +25,7 @@ function Toggle({ on, onChange }) {
   return (
     <button onClick={onChange}
       className={`relative h-6 w-11 flex-none rounded-full transition-colors ${on ? "bg-brand" : "bg-slate-300"}`}>
-      <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform ${on ? "translate-x-5" : "translate-x-0.5"}`} />
+      <span className={`absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow transition-transform ${on ? "translate-x-5" : "translate-x-0.5"}`} />
     </button>
   );
 }
@@ -67,7 +67,7 @@ export default function FeeStructure() {
         <Breadcrumb trail={[{ label: "Academics" }, { label: "Fee Management" }, { label: "Fee Structure & Billing" }]} />
       </div>
 
-      <div className="flex-1 bg-indigo-50/70 p-6">
+      <div className="flex-1 bg-indigo-50/70 p-4 sm:p-6">
         <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-xl font-bold">Fee Structure & Billing</h1>
@@ -82,13 +82,13 @@ export default function FeeStructure() {
 
         {/* status bar */}
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-white px-4 py-3 text-sm shadow-sm">
-          <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
-          <CalendarDays size={14} /> Session:
-          <select className="bg-transparent outline-none" value={session} onChange={(e) => { setSession(e.target.value); toast(`Showing ${e.target.value}`); }}><option>2026/2027 Academic Session</option><option>2025/2026 Academic Session</option></select>
+          <label className="flex min-w-0 max-w-full flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
+            <CalendarDays size={14} /> Session:
+            <select className="min-w-0 max-w-full flex-1 bg-transparent outline-none" value={session} onChange={(e) => { setSession(e.target.value); toast(`Showing ${e.target.value}`); }}><option>2026/2027 Academic Session</option><option>2025/2026 Academic Session</option></select>
           </label>
-          <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
-          Billing:
-          <select className="bg-transparent outline-none" value={billingTerm} onChange={(e) => { setBillingTerm(e.target.value); toast(`Showing ${e.target.value}`); }}><option>Term 1 (First Term)</option><option>Term 2 (Second Term)</option><option>Term 3 (Third Term)</option></select>
+          <label className="flex min-w-0 max-w-full flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm">
+            Billing:
+            <select className="min-w-0 max-w-full flex-1 bg-transparent outline-none" value={billingTerm} onChange={(e) => { setBillingTerm(e.target.value); toast(`Showing ${e.target.value}`); }}><option>Term 1 (First Term)</option><option>Term 2 (Second Term)</option><option>Term 3 (Third Term)</option></select>
           </label>
           <div className="flex gap-1 rounded-lg border border-slate-200 overflow-hidden">
           {["NGN (₦)", "USD ($)"].map((option) => <button key={option} onClick={() => setCurrency(option)} className={`${currency === option ? "bg-brand text-white" : "text-slate-600 hover:bg-slate-50"} px-3 py-1.5 text-sm`}>{option}</button>)}
@@ -116,49 +116,53 @@ export default function FeeStructure() {
                   <Search size={15} />
                   <input className="flex-1 bg-transparent text-sm text-ink outline-none" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
                 </label>
-                <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
+                <div className="max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1">
+                  <div className="flex w-max gap-1">
                   {[["all","All Items (5)"],["mandatory","Mandatory (4)"],["elective","Elective (1)"]].map(([k,l])=>(
                     <button key={k} onClick={() => setTab(k)}
                       className={`rounded-lg px-3 py-1.5 text-xs font-medium ${tab === k ? "bg-white text-brand shadow-sm" : "text-slate-600"}`}>
                       {l}
                     </button>
                   ))}
+                  </div>
                 </div>
                 <button className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600" onClick={() => setCohortFilter((value) => value === "All Cohorts" ? "Junior" : value === "Junior" ? "Senior" : "All Cohorts")}>{cohortFilter}<ChevronDown size={13} aria-hidden="true" /></button>
                 <button className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600" onClick={() => setSortAsc((value) => !value)}>↕ Sort {sortAsc ? "A-Z" : "Z-A"}</button>
               </div>
-              <table className="w-full border-collapse text-sm">
-                <thead>
-                  <tr className="bg-slate-50 border-y border-slate-200">
-                    <th className="py-3 pl-4 text-left"><input type="checkbox" className="size-4 accent-brand" checked={allSelected} onChange={toggleAll} /></th>
-                    <th className="py-3 pr-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">Fee Item & Category</th>
-                    <th className="py-3 pr-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">Applicable Classes</th>
-                    <th className="py-3 pr-4 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-500">Amount (₦)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((it) => (
-                    <tr key={it.name} className={`border-t border-slate-100 ${it.selected ? "bg-indigo-50/40" : ""}`}>
-                      <td className="py-3.5 pl-4"><input type="checkbox" className="size-4 accent-brand" checked={it.selected} onChange={() => toggleItem(items.indexOf(it))} /></td>
-                      <td className="py-3.5 pr-3">
-                        <div className="flex items-start gap-2.5">
-                          <span className="grid size-8 flex-none place-items-center rounded-lg bg-brand-light text-brand"><it.icon size={16}/></span>
-                          <div>
-                            <p className="font-semibold">{it.name}</p>
-                            <p className="text-xs text-slate-500">{it.desc}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3.5 pr-3">
-                        <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${it.type === "elective" ? "bg-orange-100 text-orange-700" : "bg-blue-50 text-blue-700"}`}>
-                          {it.classes}
-                        </span>
-                      </td>
-                      <td className="py-3.5 pr-4 text-right font-bold">{it.amount}</td>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-140 border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-slate-50 border-y border-slate-200">
+                      <th className="py-3 pl-4 text-left"><input type="checkbox" className="size-4 accent-brand" checked={allSelected} onChange={toggleAll} /></th>
+                      <th className="py-3 pr-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">Fee Item & Category</th>
+                      <th className="py-3 pr-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">Applicable Classes</th>
+                      <th className="py-3 pr-4 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-500">Amount (₦)</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {filtered.map((it) => (
+                      <tr key={it.name} className={`border-t border-slate-100 ${it.selected ? "bg-indigo-50/40" : ""}`}>
+                        <td className="py-3.5 pl-4"><input type="checkbox" className="size-4 accent-brand" checked={it.selected} onChange={() => toggleItem(items.indexOf(it))} /></td>
+                        <td className="py-3.5 pr-3">
+                          <div className="flex items-start gap-2.5">
+                            <span className="grid size-8 flex-none place-items-center rounded-lg bg-brand-light text-brand"><it.icon size={16}/></span>
+                            <div>
+                              <p className="font-semibold">{it.name}</p>
+                              <p className="text-xs text-slate-500">{it.desc}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5 pr-3">
+                          <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${it.type === "elective" ? "bg-orange-100 text-orange-700" : "bg-blue-50 text-blue-700"}`}>
+                            {it.classes}
+                          </span>
+                        </td>
+                        <td className="py-3.5 pr-4 text-right font-bold">{it.amount}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               <div className="border-t border-slate-100 p-4">
                 <button className="text-sm font-semibold text-brand hover:underline" onClick={() => toast("Adding sub-item...")}>+ Add Sub-Item to Bill</button>
               </div>
