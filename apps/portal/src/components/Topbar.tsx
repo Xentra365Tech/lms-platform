@@ -51,6 +51,8 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
     location.pathname === "/teacher" || location.pathname.startsWith("/teacher/");
   const isStudent =
     location.pathname === "/student" || location.pathname.startsWith("/student/");
+  const isParent =
+    location.pathname === "/parent" || location.pathname.startsWith("/parent/");
 
   const toggle = (k: string) => setOpen(open === k ? null : k);
 
@@ -67,6 +69,8 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
       ? "Mathematics & Physics"
       : isStudent
         ? "SSS 2A • Student Portal"
+        : isParent
+          ? "Parent / Guardian • Parent Portal"
         : "Chief Bursar & Administrator";
 
   return (
@@ -230,6 +234,26 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
                 }}
               >
                 Open admin portal
+              </button>
+              <button
+                type="button"
+                className="pop-item"
+                onClick={() => {
+                  setOpen(null);
+                  nav("/teacher");
+                }}
+              >
+                Open teacher portal
+              </button>
+              <button
+                type="button"
+                className="pop-item"
+                onClick={() => {
+                  setOpen(null);
+                  nav("/parent");
+                }}
+              >
+                Open parent portal
               </button>
               <button
                 type="button"
