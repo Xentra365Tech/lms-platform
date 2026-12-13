@@ -521,8 +521,8 @@ export default function DocumentBuilder() {
                 <h2 className="font-semibold">Active Batch Sample Registry (SSS 2 Gold)</h2>
                 <span className="text-xs text-slate-500">Viewing 1 of 42</span>
               </div>
-              <div className="overflow-hidden">
-                <table className="w-full border-collapse text-xs">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] border-collapse text-xs">
                   <thead><tr className="bg-slate-50 border-y border-slate-200">
                     {["Student Name","ID","Class","House","Role","Status"].map(h=>(
                       <th key={h} className="py-2 pl-3 text-left font-semibold text-slate-500">{h}</th>

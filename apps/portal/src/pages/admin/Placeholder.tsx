@@ -1,26 +1,44 @@
+import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ArrowLeft, Clock3, LayoutDashboard, Sparkles } from "lucide-react";
+import ChildSwitcher, { CHILDREN_LIST } from "../../components/ChildSwitcher.tsx";
 
 export default function Placeholder() {
   const { slug } = useParams();
   const { pathname } = useLocation();
+  const isParent = pathname.startsWith("/parent");
+  const [selectedChildId, setSelectedChildId] = useState(CHILDREN_LIST[0].id);
+  const [showMultiOption, setShowMultiOption] = useState(false);
   const title = slug ? slug.replace(/-/g, " ") : "Workspace";
   const isHelp = slug === "help";
   const isSettings = slug === "settings";
   const pageTitle = isHelp ? "Help & Support Center" : isSettings ? "Account Settings" : title;
-  const dashboardPath = pathname.startsWith("/teacher")
-    ? "/teacher"
-    : pathname.startsWith("/student")
-      ? "/student"
-      : "/admin";
-  const portalLabel = dashboardPath === "/teacher"
-    ? "Teacher"
-    : dashboardPath === "/student"
-      ? "Student"
-      : "Admin";
+  const dashboardPath = isParent
+    ? "/parent"
+    : pathname.startsWith("/teacher")
+      ? "/teacher"
+      : pathname.startsWith("/student")
+        ? "/student"
+        : "/admin";
+  const portalLabel = dashboardPath === "/parent"
+    ? "Parent"
+    : dashboardPath === "/teacher"
+      ? "Teacher"
+      : dashboardPath === "/student"
+        ? "Student"
+        : "Admin";
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
+      {isParent && (
+        <ChildSwitcher
+          selectedId={selectedChildId}
+          onSelect={setSelectedChildId}
+          showMultiOption={showMultiOption}
+          onToggleMultiOption={() => setShowMultiOption((current) => !current)}
+          hasMultipleChildren={CHILDREN_LIST.length > 1}
+        />
+      )}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-slate-500">
         <Link to={dashboardPath} className="inline-flex items-center gap-1.5 hover:text-brand">
           <LayoutDashboard size={15} aria-hidden="true" />

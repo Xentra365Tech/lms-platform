@@ -4,6 +4,8 @@
 @layer base {
   body { @apply bg-surface font-sans text-sm text-ink; }
 
+  main .grid > * { min-width: 0; }
+
   input[type="checkbox"] {
     width: 16px;
     height: 16px;

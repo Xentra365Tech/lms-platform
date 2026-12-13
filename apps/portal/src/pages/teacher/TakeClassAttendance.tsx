@@ -147,14 +147,14 @@ export default function TakeClassAttendance() {
           </div>
 
           {/* summary counts */}
-          <div className="grid grid-cols-5 gap-4 border-b border-slate-100 p-4 text-center text-sm">
+          <div className="grid grid-cols-2 gap-3 border-b border-slate-100 p-4 text-center text-sm sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
             {[["Total students",roster.length,"text-ink"],["Present",counts.Present,"text-green-600"],["Absent",counts.Absent,"text-red-600"],["Late",counts.Late,"text-orange-500"],["Excused",counts.Excused,"text-purple-600"],["Unmarked",counts.Unmarked,"text-slate-400"]].slice(0,6).map(([l,v,c])=>(
               <div key={l}><p className="text-xs text-slate-500">{l}</p><p className={`text-2xl font-bold ${c}`}>{v}</p></div>
             ))}
           </div>
 
           {/* header */}
-          <div className="grid grid-cols-[auto_1fr_auto_auto] gap-4 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <div className="hidden grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-4 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 xl:grid">
             <span>STUDENT / ID</span>
             <span className="ml-10">ATTENDANCE STATUS</span>
             <span className="w-20">ENTRY</span>

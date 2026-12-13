@@ -16,15 +16,15 @@ const portalCards = [
   },
   {
     name: "Teacher Portal",
-    description: "Class delivery, attendance, assessments, and teacher views under src/pages/teachers.",
-    to: "/teachers",
-    status: "Files in src/pages/teachers",
+    description: "Class delivery, attendance, assessments, and teacher views.",
+    to: "/teacher",
+    status: "Routes wired in App.tsx",
   },
   {
     name: "Parent Portal",
-    description: "Ward switching, fees, attendance, and messages under src/pages/parent.",
+    description: "Fee payments, academic performance, homework, and school scheduling.",
     to: "/parent",
-    status: "Files in src/pages/parent",
+    status: "Navigation wired; pages coming soon",
   },
   {
     name: "Student Portal",
