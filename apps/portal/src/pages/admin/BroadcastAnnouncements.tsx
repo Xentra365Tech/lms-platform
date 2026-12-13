@@ -90,46 +90,48 @@ export default function BroadcastAnnouncements() {
                 <select value={audience} onChange={(e) => setAudience(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none"><option>All Audiences (1,840)</option><option>Parents Only</option><option>Staff Only</option></select>
                 <select value={channelFilter} onChange={(e) => setChannelFilter(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none"><option>All Channels</option><option>SMS</option><option>Email</option><option>Portal</option></select>
               </div>
-              <table className="w-full min-w-[700px] border-collapse text-sm">
-                <thead><tr className="bg-slate-50 border-y border-slate-200">
-                  {["BROADCAST SUBJECT","TARGET AUDIENCE","CHANNELS","DISPATCHED","DELIVERY / READ","ACTIONS"].map(h=>(
-                    <th key={h} className="py-3 pl-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">{h}</th>
-                  ))}
-                </tr></thead>
-                <tbody>
-                  {visibleBroadcasts.map((b)=>(
-                    <Fragment key={b.ref}>
-                    <tr className="border-t border-slate-100 hover:bg-slate-50">
-                      <td className="py-3 pl-3"><p className="font-semibold">{b.subject}</p><p className="text-xs text-slate-400">• Ref: {b.ref}</p></td>
-                      <td className="py-3 pl-3"><p>{b.audience}</p><p className="text-xs text-slate-500">{b.recipients.toLocaleString()} Recipients</p></td>
-                      <td className="py-3 pl-3">
-                        <div className="flex gap-1">
-                          {b.channels.includes("portal")&&<span className="grid size-6 place-items-center rounded bg-indigo-100 text-indigo-700"><BellRing size={12}/></span>}
-                          {b.channels.includes("email")&&<span className="grid size-6 place-items-center rounded bg-blue-100 text-blue-700"><Mail size={12}/></span>}
-                          {b.channels.includes("sms")&&<span className="grid size-6 place-items-center rounded bg-green-100 text-green-700"><MessageSquare size={12}/></span>}
-                        </div>
-                      </td>
-                      <td className="py-3 pl-3"><p className="text-sm">{b.date}</p><p className="text-xs text-slate-500">{b.time}</p></td>
-                      <td className="py-3 pl-3">
-                        <div className="flex items-center gap-2 mb-0.5">
-                          <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-green-500" style={{width:`${b.readPct}%`}}/></div>
-                          <span className="text-xs font-semibold text-green-600">{b.readPct}% Read</span>
-                        </div>
-                        {b.smsPct&&<p className="text-xs text-slate-500">{b.smsPct}% SMS</p>}
-                        {b.extra&&<span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${b.readPct===100?"bg-green-100 text-green-700":"bg-blue-100 text-blue-700"}`}>{b.extra}</span>}
-                      </td>
-                      <td className="py-3 pl-3">
-                        <div className="flex gap-1">
-                          <button className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium hover:bg-slate-50" onClick={()=>toast(`Analytics for ${b.ref}...`)}>Analytics</button>
-                          <button className="icon-btn" aria-label={`Expand ${b.ref}`} onClick={() => setExpandedRef((current) => current === b.ref ? null : b.ref)}><ChevronDown size={13}/></button>
-                        </div>
-                      </td>
-                    </tr>
-                    {expandedRef === b.ref && <tr className="bg-indigo-50/50"><td colSpan={6} className="px-3 py-3 text-xs text-slate-600">Delivery details for {b.ref}: {b.recipients.toLocaleString()} recipients through {b.channels.join(", ")}.</td></tr>}
-                    </Fragment>
-                  ))}
-                </tbody>
-              </table>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[700px] border-collapse text-sm">
+                  <thead><tr className="bg-slate-50 border-y border-slate-200">
+                    {["BROADCAST SUBJECT","TARGET AUDIENCE","CHANNELS","DISPATCHED","DELIVERY / READ","ACTIONS"].map(h=>(
+                      <th key={h} className="py-3 pl-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">{h}</th>
+                    ))}
+                  </tr></thead>
+                  <tbody>
+                    {visibleBroadcasts.map((b)=>(
+                      <Fragment key={b.ref}>
+                      <tr className="border-t border-slate-100 hover:bg-slate-50">
+                        <td className="py-3 pl-3"><p className="font-semibold">{b.subject}</p><p className="text-xs text-slate-400">• Ref: {b.ref}</p></td>
+                        <td className="py-3 pl-3"><p>{b.audience}</p><p className="text-xs text-slate-500">{b.recipients.toLocaleString()} Recipients</p></td>
+                        <td className="py-3 pl-3">
+                          <div className="flex gap-1">
+                            {b.channels.includes("portal")&&<span className="grid size-6 place-items-center rounded bg-indigo-100 text-indigo-700"><BellRing size={12}/></span>}
+                            {b.channels.includes("email")&&<span className="grid size-6 place-items-center rounded bg-blue-100 text-blue-700"><Mail size={12}/></span>}
+                            {b.channels.includes("sms")&&<span className="grid size-6 place-items-center rounded bg-green-100 text-green-700"><MessageSquare size={12}/></span>}
+                          </div>
+                        </td>
+                        <td className="py-3 pl-3"><p className="text-sm">{b.date}</p><p className="text-xs text-slate-500">{b.time}</p></td>
+                        <td className="py-3 pl-3">
+                          <div className="flex items-center gap-2 mb-0.5">
+                            <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-green-500" style={{width:`${b.readPct}%`}}/></div>
+                            <span className="text-xs font-semibold text-green-600">{b.readPct}% Read</span>
+                          </div>
+                          {b.smsPct&&<p className="text-xs text-slate-500">{b.smsPct}% SMS</p>}
+                          {b.extra&&<span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${b.readPct===100?"bg-green-100 text-green-700":"bg-blue-100 text-blue-700"}`}>{b.extra}</span>}
+                        </td>
+                        <td className="py-3 pl-3">
+                          <div className="flex gap-1">
+                            <button className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium hover:bg-slate-50" onClick={()=>toast(`Analytics for ${b.ref}...`)}>Analytics</button>
+                            <button className="icon-btn" aria-label={`Expand ${b.ref}`} onClick={() => setExpandedRef((current) => current === b.ref ? null : b.ref)}><ChevronDown size={13}/></button>
+                          </div>
+                        </td>
+                      </tr>
+                      {expandedRef === b.ref && <tr className="bg-indigo-50/50"><td colSpan={6} className="px-3 py-3 text-xs text-slate-600">Delivery details for {b.ref}: {b.recipients.toLocaleString()} recipients through {b.channels.join(", ")}.</td></tr>}
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               <div className="flex items-center justify-between p-3 text-sm text-slate-500">
                 <span>Showing {visibleBroadcasts.length} of {BROADCASTS.length} matching broadcasts</span>
                 <div className="flex items-center gap-2">

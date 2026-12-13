@@ -4,6 +4,14 @@ import { SuperAdminProvider } from "./context/SuperAdminContext.tsx";
 import Layout from "./components/Layout.tsx";
 import LayoutNoSidebar from "./components/LayoutNoSidebar.tsx";
 import DevPortals from "./pages/DevPortals.tsx";
+import TuitionBillsPayment from "./pages/parent/TuitionBillsPayment.tsx";
+import PaymentHistoryReceipt from "./pages/parent/PaymentHistoryReceipt.tsx";
+import TerminalReportCards from "./pages/parent/TerminalReportCards.tsx";
+import ParentSchoolCalendar from "./pages/parent/ParentSchoolCalendar.tsx";
+import HomeworkProjectTracker from "./pages/parent/HomeworkProjectTracker.tsx";
+import ParentDashboard from "./pages/parent/ParentDashboard.tsx";
+import ParentAttendance from "./pages/parent/ParentAttendance.tsx";
+import ParentSchoolUpdates from "./pages/parent/ParentSchoolUpdates.tsx";
 import LandingPage from "./pages/LandingPage.tsx";
 import StudentDashboard from "./pages/student/StudentDashboard.tsx";
 import StudentSubjectRegistration from "./pages/student/StudentSubjectRegistration.tsx";
@@ -26,6 +34,9 @@ import Students from "./pages/admin/Students.tsx";
 import StudentProfile from "./pages/admin/StudentProfile.tsx";
 import Enroll from "./pages/admin/Enroll.tsx";
 import Enrollment from "./pages/admin/Enrollment.tsx";
+import TeacherManagement from "./pages/admin/TeacherManagement.tsx";
+import ClassAllocation from "./pages/admin/ClassAllocation.tsx";
+import AddTeacher from "./pages/admin/AddTeacher.tsx";
 import Staff from "./pages/admin/Staff.tsx";
 import AddStaff from "./pages/admin/AddStaff.tsx";
 import RoleAccess from "./pages/admin/RoleAccess.tsx";
@@ -96,10 +107,22 @@ export default function App() {
             <Route path="student/videos" element={<StudentVideos />} />
             <Route path="student/assessments" element={<StudentAssessments />} />
             <Route path="student/grades" element={<StudentGrades />} />
+            <Route path="parent" element={<ParentDashboard />} />
+            <Route path="parent/tuition-bills" element={<TuitionBillsPayment />} />
+            <Route path="parent/payment-history" element={<PaymentHistoryReceipt />} />
+            <Route path="parent/report-cards" element={<TerminalReportCards />} />
+            <Route path="parent/calendar" element={<ParentSchoolCalendar />} />
+            <Route path="parent/homework" element={<HomeworkProjectTracker />} />
+            <Route path="parent/attendance" element={<ParentAttendance />} />
+            <Route path="parent/messages" element={<ParentSchoolUpdates />} />
+            <Route path="parent/:slug" element={<Placeholder />} />
             <Route path="admin" element={<Dashboard />} />
             <Route path="students" element={<Students />} />
             <Route path="students/:id" element={<StudentProfile />} />
             <Route path="enrollment" element={<Enrollment />} />
+            <Route path="teacher-management" element={<TeacherManagement />} />
+            <Route path="class-allocation" element={<ClassAllocation />} />
+            <Route path="add-teacher" element={<AddTeacher />} />
             <Route path="staff" element={<Staff />} />
             <Route path="role-access" element={<RoleAccess />} />
             <Route path="access-control" element={<RoleAccess />} />

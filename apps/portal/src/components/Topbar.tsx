@@ -15,6 +15,11 @@ const initialNotes = [
   "12 fee adjustments await bursar sign-off",
   "SMS batch to parents was delivered",
 ];
+const parentNotes = [
+  "End-of-term progress meeting: contact the form tutor to book a time",
+  "Term fee statement is available in Tuition, Bills & Payment",
+  "New homework feedback is available in the Homework & Project Tracker",
+];
 
 interface TopbarProps {
   sidebarOpen?: boolean;
@@ -24,12 +29,15 @@ interface TopbarProps {
 export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
   const nav = useNavigate();
   const location = useLocation();
+  const isParent =
+    location.pathname === "/parent" || location.pathname.startsWith("/parent/");
   const toast = useToast();
   const headerRef = useRef<HTMLElement>(null);
   const [q, setQ] = useState("");
   const [session, setSession] = useState(sessions[0]);
   const [open, setOpen] = useState<string | null>(null);
   const [notes, setNotes] = useState(initialNotes);
+  const toggle = (k: string) => setOpen(open === k ? null : k);
 
   useEffect(() => {
     const closeOnOutsidePointer = (e: PointerEvent) => {
@@ -58,6 +66,8 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
     ? "Darkieson"
     : isTeacher
       ? "Mrs. Chioma Okafor"
+      : isParent
+        ? "Mrs. Jenny Wilson"
       : isStudent
         ? "Samuel Adebayo"
         : "Jenny Wilson";
@@ -65,6 +75,8 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
     ? "SUPER_ADMIN • Platform Owner"
     : isTeacher
       ? "Mathematics & Physics"
+      : isParent
+        ? "Parent Portal | Guardian"
       : isStudent
         ? "SSS 2A • Student Portal"
         : "Chief Bursar & Administrator";
@@ -76,7 +88,6 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
     >
       {!sidebarOpen && onOpen && (
         <button
-          type="button"
           className="icon-btn shrink-0"
           aria-label="Open sidebar"
           onClick={onOpen}
@@ -96,7 +107,9 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
                   ? `/teacher/gradebook?q=${encodeURIComponent(q.trim())}`
                   : isStudent
                     ? `/student?q=${encodeURIComponent(q.trim())}`
-                    : `/students?q=${encodeURIComponent(q.trim())}`
+                    : isParent
+                      ? `/parent?q=${encodeURIComponent(q.trim())}`
+                      : `/students?q=${encodeURIComponent(q.trim())}`
             );
             setQ("");
           }
@@ -194,6 +207,11 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
               alt={userName}
               className="size-10 rounded-full object-cover"
             />
+            {isParent && (
+              <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[10px] font-semibold text-brand sm:hidden">
+                Parent
+              </span>
+            )}
             <div className="hidden leading-tight sm:block">
               <strong className="block">{userName}</strong>
               <span className="text-xs text-slate-500">{userRole}</span>
@@ -236,10 +254,30 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
                 className="pop-item"
                 onClick={() => {
                   setOpen(null);
+                  nav("/teacher");
+                }}
+              >
+                Open teacher portal
+              </button>
+              <button
+                type="button"
+                className="pop-item"
+                onClick={() => {
+                  setOpen(null);
                   nav("/student");
                 }}
               >
                 Open student portal
+              </button>
+              <button
+                type="button"
+                className="pop-item"
+                onClick={() => {
+                  setOpen(null);
+                  nav("/parent");
+                }}
+              >
+                Open parent portal
               </button>
               <button
                 type="button"

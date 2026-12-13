@@ -18,6 +18,9 @@ export default function Layout() {
     }
     return window.innerWidth >= 1024;
   });
+  const [isMobile, setIsMobile] = useState(() => (
+    typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches
+  ));
 
   useEffect(() => {
     try {
@@ -27,29 +30,40 @@ export default function Layout() {
     }
   }, [sidebarOpen]);
 
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 1023px)");
+    const updateIsMobile = () => setIsMobile(mediaQuery.matches);
+    updateIsMobile();
+    mediaQuery.addEventListener("change", updateIsMobile);
+    return () => mediaQuery.removeEventListener("change", updateIsMobile);
+  }, []);
+
   const handleToggleSidebar = useCallback(() => {
     setSidebarOpen((prev) => !prev);
   }, []);
 
   const variant = location.pathname.startsWith("/super-admin")
     ? "super-admin"
-    : location.pathname.startsWith("/student")
-      ? "student"
-      : location.pathname.startsWith("/teacher")
-        ? "teacher"
-        : "admin";
+    : location.pathname.startsWith("/parent")
+      ? "parent"
+      : location.pathname.startsWith("/student")
+        ? "student"
+        : location.pathname.startsWith("/teacher")
+          ? "teacher"
+          : "admin";
+  const sidebarCollapsed = !sidebarOpen && !isMobile;
 
   return (
     <div className="min-h-screen bg-[#F8F9FC]">
       <Sidebar
         open={sidebarOpen}
-        onToggle={handleToggleSidebar}
+        onClose={() => setSidebarOpen(false)}
         variant={variant}
       />
 
       <div
         className={`min-w-0 transition-[margin] duration-200 ease-in-out ${
-          sidebarOpen ? "ml-[264px] sm:ml-[280px]" : "ml-20"
+          sidebarOpen ? "lg:ml-[272px]" : "lg:ml-0"
         }`}
       >
         <Topbar

@@ -27,7 +27,7 @@ export default function ProfileDrawer({ student, onClose }) {
   const e = EXT[student.id] ?? {};
 
   return (
-    <div className="fixed inset-y-0 right-0 z-40 flex w-[380px] flex-col border-l border-slate-200 bg-white shadow-2xl">
+    <div className="fixed inset-y-0 right-0 z-40 flex w-[min(100vw,380px)] flex-col border-l border-slate-200 bg-white shadow-2xl">
       {/* header */}
       <div className="flex items-center justify-between bg-purple-100 px-4 py-3">
         <span className="rounded-full bg-brand px-3 py-0.5 text-xs font-bold text-white">ACTIVE SELECTION</span>

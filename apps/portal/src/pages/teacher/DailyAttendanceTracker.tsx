@@ -73,24 +73,26 @@ export default function DailyAttendanceTracker() {
           <div className="flex flex-col gap-5">
             {/* tabs + controls */}
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex gap-1 rounded-xl bg-white p-1 shadow-sm">
+              <div className="min-w-0 max-w-full overflow-x-auto rounded-xl bg-white p-1 shadow-sm">
+                <div className="flex w-max gap-1">
                 {[["roll","Form Morning Roll Call (SSS 2A)"],["period","Period Subject Attendance"],["history","Term History & Analytics"]].map(([k,l])=>(
                   <button key={k} onClick={()=>setTab(k)}
                     className={`flex-none rounded-lg px-3.5 py-2 text-sm font-medium ${tab===k?"bg-brand text-white":"text-slate-600 hover:bg-slate-50"}`}>{l}</button>
                 ))}
+                </div>
               </div>
-              <div className="ml-auto flex gap-2">
-                <select className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none">
+              <div className="ml-auto flex w-full flex-wrap gap-2 sm:w-auto">
+                <select className="max-w-full min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none">
                   <option>SSS 2 Gold (42 Students)</option><option>SSS 2A</option>
                 </select>
-                <button className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm">
+                <button className="flex min-w-0 flex-1 flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-sm">
                   <CalendarDays size={15} aria-hidden="true" /> Wednesday, 07 October 2026 (Today, Term 1 Wk 5) <ChevronDown size={13}/>
                 </button>
               </div>
             </div>
 
             {/* filter pills */}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {filterOptions.map(({ label, count })=>(
                 <button key={label} onClick={()=>setFilter(label)}
                   className={`rounded-full px-3 py-1.5 text-sm font-medium ${filter===label?"bg-brand text-white":"bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"}`}>
@@ -155,17 +157,18 @@ export default function DailyAttendanceTracker() {
 
             {/* table */}
             <section className="card overflow-hidden p-0">
-              <table className="w-full min-w-175 border-collapse text-sm">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200">
-                    {["Roll & Student","Daily Status Marking","Check-in / Arrival","Tardiness / Absence Note","Term Avg"].map(h=>(
-                      <th key={h} className="py-3 pl-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {STUDENTS.filter(s=>filter==="All"||(filter==="Present"&&statuses[s.id]==="P")||(filter==="Absent"&&statuses[s.id]==="A")||(filter==="Late"&&statuses[s.id]==="L")||(filter==="Excused"&&statuses[s.id]==="E")).map((s)=>(
-                    <tr key={s.id} className={`border-t border-slate-100 ${s.alert?"bg-red-50/40":""}`}>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-175 border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200">
+                      {["Roll & Student","Daily Status Marking","Check-in / Arrival","Tardiness / Absence Note","Term Avg"].map(h=>(
+                        <th key={h} className="py-3 pl-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {STUDENTS.filter(s=>filter==="All"||(filter==="Present"&&statuses[s.id]==="P")||(filter==="Absent"&&statuses[s.id]==="A")||(filter==="Late"&&statuses[s.id]==="L")||(filter==="Excused"&&statuses[s.id]==="E")).map((s)=>(
+                      <tr key={s.id} className={`border-t border-slate-100 ${s.alert?"bg-red-50/40":""}`}>
                       <td className="py-3 pl-3">
                         <div className="flex items-center gap-2.5">
                           <span className="text-xs font-semibold text-slate-400 w-5">{s.n}</span>
@@ -203,10 +206,11 @@ export default function DailyAttendanceTracker() {
                       <td className="py-3 pl-3">
                         <span className={`font-semibold ${parseFloat(s.avg)>=95?"text-green-600":parseFloat(s.avg)>=90?"text-blue-600":"text-orange-500"}`}>{s.avg}</span>
                       </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               <div className="flex items-center justify-between border-t border-slate-100 p-3 text-xs text-slate-500">
                 <span>Showing 1–5 of 42 student records in SSS 2A</span>
                 <span>Last Saved: Today at 08:15 AM by Mrs. Chioma Okafor</span>
