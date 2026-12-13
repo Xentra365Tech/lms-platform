@@ -35,9 +35,11 @@ export default function Layout() {
     ? "super-admin"
     : location.pathname.startsWith("/student")
       ? "student"
-      : location.pathname.startsWith("/teacher")
+      : location.pathname === "/teacher" || location.pathname.startsWith("/teacher/")
         ? "teacher"
-        : "admin";
+        : location.pathname === "/parent" || location.pathname.startsWith("/parent/")
+          ? "parent"
+          : "admin";
 
   return (
     <div className="min-h-screen bg-[#F8F9FC]">
@@ -49,7 +51,7 @@ export default function Layout() {
 
       <div
         className={`min-w-0 transition-[margin] duration-200 ease-in-out ${
-          sidebarOpen ? "ml-[264px] sm:ml-[280px]" : "ml-20"
+          sidebarOpen ? "ml-66 sm:ml-70" : "ml-20"
         }`}
       >
         <Topbar

@@ -110,6 +110,39 @@ const studentGroups: SidebarGroupConfig[] = [
   },
 ];
 
+const parentGroups: SidebarGroupConfig[] = [
+  {
+    title: "OVERVIEW",
+    icon: LayoutDashboard,
+    items: [{ to: "/parent", label: "Parent Dashboard" }],
+  },
+  {
+    title: "ACADEMIC PERFORMANCE TRACKING",
+    icon: GraduationCap,
+    items: [
+      { to: "/parent/report-cards", label: "Terminal Report Cards" },
+      { to: "/parent/homework", label: "Homework & Project Tracker" },
+      { to: "/parent/attendance", label: "Attendance & Absence" },
+    ],
+  },
+  {
+    title: "FINANCIAL MGT. & FEE PAYMENTS",
+    icon: Wallet,
+    items: [
+      { to: "/parent/tuition-bills", label: "Tuition, Bills & Payment" },
+      { to: "/parent/payment-history", label: "Payment History & Receipt" },
+    ],
+  },
+  {
+    title: "SCHOOL COMMUNICATION & SCHEDULING",
+    icon: MessagesSquare,
+    items: [
+      { to: "/parent/calendar", label: "School Calendar" },
+      { to: "/parent/messages", label: "School Updates & Messages" },
+    ],
+  },
+];
+
 const superAdminGroups: SidebarGroupConfig[] = [
   {
     title: "Platform Overview",
@@ -187,13 +220,14 @@ const groupStorageKeys = {
   admin: "mightyed-admin-nav",
   teacher: "mightyed-teacher-nav",
   student: "mightyed-student-nav",
+  parent: "mightyed-parent-nav",
   "super-admin": "mightyed-super-admin-nav",
 } as const;
 
 function matchesPath(pathname: string, to: string) {
   const currentPath = pathname.toLowerCase();
   const targetPath = to.toLowerCase();
-  return targetPath === "/" || ["/admin", "/student", "/teacher", "/super-admin"].includes(targetPath)
+  return targetPath === "/" || ["/admin", "/student", "/parent", "/teacher", "/super-admin"].includes(targetPath)
     ? currentPath === targetPath
     : currentPath === targetPath || currentPath.startsWith(`${targetPath}/`);
 }
@@ -201,7 +235,7 @@ function matchesPath(pathname: string, to: string) {
 interface SidebarProps {
   open: boolean;
   onToggle: () => void;
-  variant?: "admin" | "student" | "teacher" | "super-admin";
+  variant?: "admin" | "student" | "parent" | "teacher" | "super-admin";
 }
 
 export default function Sidebar({
@@ -214,15 +248,19 @@ export default function Sidebar({
   const groups =
     variant === "student"
       ? studentGroups
+      : variant === "parent"
+        ? parentGroups
       : variant === "teacher"
         ? teacherGroups
         : variant === "super-admin"
           ? superAdminGroups
           : adminGroups;
 
-  const portalLabel =
+  const portalLabel=
     variant === "student"
       ? "Student Portal"
+      : variant === "parent"
+        ? "Parent Portal"
       : variant === "teacher"
         ? "Teacher Portal"
         : variant === "super-admin"
@@ -256,7 +294,7 @@ export default function Sidebar({
     <aside
       id={navId}
       className={`fixed inset-y-0 left-0 z-40 flex h-screen flex-col overflow-hidden border-r border-slate-200/80 bg-white transition-[width,padding] duration-200 print:hidden ${
-        open ? "w-[264px] p-4 sm:w-[280px]" : "w-20 px-2.5 py-4"
+        open ? "w-66 p-4 sm:w-70" : "w-20 px-2.5 py-4"
       }`}
     >
       <div
