@@ -220,14 +220,8 @@ export default function Sidebar({
       const saved = window.localStorage.getItem(storageKey);
       if (saved) {
         const savedGroups = JSON.parse(saved) as Record<string, boolean>;
-        if (variant === "parent") {
-          return Object.fromEntries(
-            groups.map((group) => [group.title, Boolean(savedGroups[group.title])])
-          );
-        }
-        const firstOpenGroup = groups.find((group) => savedGroups[group.title]);
         return Object.fromEntries(
-          groups.map((group) => [group.title, group.title === firstOpenGroup?.title])
+          groups.map((group) => [group.title, Boolean(savedGroups[group.title])])
         );
       }
     } catch {
@@ -250,23 +244,10 @@ export default function Sidebar({
   }, []);
 
   const setGroupOpen = (title: string, isOpen: boolean) => {
-    if (variant === "parent") {
-      setExpanded((previous) => ({ ...previous, [title]: isOpen }));
-      return;
-    }
-    setExpanded(Object.fromEntries(groups.map((group) => [group.title, isOpen && group.title === title])));
+    setExpanded((previous) => ({ ...previous, [title]: isOpen }));
   };
   const toggleGroup = (title: string) => {
-    if (variant === "parent") {
-      setExpanded((previous) => ({ ...previous, [title]: !(previous[title] ?? false) }));
-      return;
-    }
-    setExpanded((previous) => {
-      const shouldOpen = !(previous[title] ?? false);
-      return Object.fromEntries(
-        groups.map((group) => [group.title, shouldOpen && group.title === title])
-      );
-    });
+    setExpanded((previous) => ({ ...previous, [title]: !(previous[title] ?? false) }));
   };
   const handleMouseEnter = () => {
     if (hoverCloseTimer.current !== null) {
