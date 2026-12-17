@@ -31,29 +31,38 @@ export default function Layout() {
     setSidebarOpen((prev) => !prev);
   }, []);
 
+  const handleCloseSidebar = useCallback(() => {
+    setSidebarOpen(false);
+  }, []);
+
   const variant = location.pathname.startsWith("/super-admin")
     ? "super-admin"
     : location.pathname.startsWith("/student")
       ? "student"
-      : location.pathname === "/teacher" || location.pathname.startsWith("/teacher/")
+      : location.pathname.startsWith("/teacher")
         ? "teacher"
-        : location.pathname === "/parent" || location.pathname.startsWith("/parent/")
-          ? "parent"
-          : "admin";
+        : "admin";
 
   return (
-    <div className="min-h-screen bg-[#F8F9FC]">
+    <div className="min-h-screen bg-[#F4F6FB] bg-[radial-gradient(ellipse_at_top_left,_rgba(99,102,241,0.12),_transparent_50%),radial-gradient(ellipse_at_bottom_right,_rgba(56,189,248,0.10),_transparent_50%)]">
       <Sidebar
         open={sidebarOpen}
         onToggle={handleToggleSidebar}
+        onClose={handleCloseSidebar}
         variant={variant}
       />
 
-      <div
-        className={`min-w-0 transition-[margin] duration-200 ease-in-out ${
-          sidebarOpen ? "ml-66 sm:ml-70" : "ml-20"
-        }`}
-      >
+      {sidebarOpen && (
+        <button
+          type="button"
+          aria-label="Close sidebar overlay"
+          onClick={handleCloseSidebar}
+          className="fixed inset-0 z-30 bg-slate-950/30 backdrop-blur-[1px] transition-opacity"
+        />
+      )}
+
+      {/* Main wrapper stays anchored to the w-20 icon rail; expanded drawer slides over it */}
+      <div className="min-w-0 pl-20">
         <Topbar
           sidebarOpen={sidebarOpen}
           onOpen={handleToggleSidebar}
