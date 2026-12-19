@@ -98,9 +98,9 @@ export default function AddStaff() {
       {/* breadcrumb */}
       <div className="border-b border-slate-100 bg-white px-6 py-3">
         <nav className="flex items-center gap-2 text-sm text-slate-600">
-          <Link to="/staff" className="hover:text-brand">Staff</Link>
+          <Link to="/admin/staff" className="hover:text-brand">Staff</Link>
           <span className="text-slate-300">›</span>
-          <Link to="/staff" className="hover:text-brand">Staff Directory & Roles</Link>
+          <Link to="/admin/staff" className="hover:text-brand">Staff Directory & Roles</Link>
           <span className="text-slate-300">›</span>
           <b className="text-ink">Add New Staff</b>
         </nav>
@@ -136,7 +136,7 @@ export default function AddStaff() {
           </aside>
 
           {/* form */}
-          <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); toast("Staff member added!"); nav("/staff"); }}>
+          <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); toast("Staff member added!"); nav("/admin/staff"); }}>
 
             <Section n={1} title="Personal information & contacts" sub="Enter the staff member's details as they appear on official documents.">
               <div className="grid gap-4 sm:grid-cols-3">
@@ -283,7 +283,7 @@ export default function AddStaff() {
 
             {/* sticky footer */}
             <div className="sticky bottom-0 flex items-center justify-between border-t border-slate-200 bg-white/95 px-5 py-4 backdrop-blur-sm">
-              <Link to="/staff" className="btn btn-ghost">Cancel</Link>
+              <Link to="/admin/staff" className="btn btn-ghost">Cancel</Link>
               <div className="flex gap-2.5">
                 <button type="button" className="btn btn-ghost" onClick={() => toast("Draft saved")}>Save draft</button>
                 <button type="submit" className="btn btn-primary"><UserPlus size={15} /> Add New Staff</button>

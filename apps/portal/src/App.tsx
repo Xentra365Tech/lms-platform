@@ -3,6 +3,7 @@ import { StudentProvider } from "./context/StudentContext.tsx";
 import { SuperAdminProvider } from "./context/SuperAdminContext.tsx";
 import Layout from "./components/Layout.tsx";
 import LayoutNoSidebar from "./components/LayoutNoSidebar.tsx";
+import PublicLayout from "./components/PublicLayout.tsx";
 import DevPortals from "./pages/DevPortals.tsx";
 import TuitionBillsPayment from "./pages/parent/TuitionBillsPayment.tsx";
 import PaymentHistoryReceipt from "./pages/parent/PaymentHistoryReceipt.tsx";
@@ -13,6 +14,16 @@ import ParentDashboard from "./pages/parent/ParentDashboard.tsx";
 import ParentAttendance from "./pages/parent/ParentAttendance.tsx";
 import ParentSchoolUpdates from "./pages/parent/ParentSchoolUpdates.tsx";
 import LandingPage from "./pages/LandingPage.tsx";
+import HomePage from "./pages/HomePage.tsx";
+import AboutPage from "./pages/AboutPage.tsx";
+import AcademicsPage from "./pages/AcademicsPage.tsx";
+import AdmissionsPage from "./pages/AdmissionsPage.tsx";
+import StaffDirectoryPage from "./pages/StaffDirectoryPage.tsx";
+import GalleryPage from "./pages/GalleryPage.tsx";
+import NewsEventsPage from "./pages/NewsEventsPage.tsx";
+import ContactPage from "./pages/ContactPage.tsx";
+import PortalChooserPage from "./pages/PortalChooserPage.tsx";
+import PortalLoginPage from "./pages/PortalLoginPage.tsx";
 import StudentDashboard from "./pages/student/StudentDashboard.tsx";
 import StudentSubjectRegistration from "./pages/student/StudentSubjectRegistration.tsx";
 import StudentTimetable from "./pages/student/StudentTimetable.tsx";
@@ -69,8 +80,19 @@ export default function App() {
     <SuperAdminProvider>
       <StudentProvider>
         <Routes>
+          <Route element={<PublicLayout />}>
+            <Route index element={<HomePage />} />
+            <Route path="about" element={<AboutPage />} />
+            <Route path="academics" element={<AcademicsPage />} />
+            <Route path="admissions" element={<AdmissionsPage />} />
+            <Route path="staff" element={<StaffDirectoryPage />} />
+            <Route path="gallery" element={<GalleryPage />} />
+            <Route path="news" element={<NewsEventsPage />} />
+            <Route path="contact" element={<ContactPage />} />
+            <Route path="portals" element={<PortalChooserPage />} />
+          </Route>
+          <Route path="login/:role?" element={<PortalLoginPage />} />
           <Route element={<LayoutNoSidebar />}>
-            <Route index element={<LandingPage />} />
             <Route path="landing" element={<LandingPage />} />
             <Route path="dev-portals" element={<DevPortals />} />
             <Route path="enroll" element={<Enroll />} />
@@ -123,7 +145,7 @@ export default function App() {
             <Route path="teacher-management" element={<TeacherManagement />} />
             <Route path="class-allocation" element={<ClassAllocation />} />
             <Route path="add-teacher" element={<AddTeacher />} />
-            <Route path="staff" element={<Staff />} />
+            <Route path="admin/staff" element={<Staff />} />
             <Route path="role-access" element={<RoleAccess />} />
             <Route path="access-control" element={<RoleAccess />} />
             <Route path="fee-management" element={<FeeOverview />} />

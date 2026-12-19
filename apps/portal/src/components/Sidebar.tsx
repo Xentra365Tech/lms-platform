@@ -42,7 +42,7 @@ const adminGroups: SidebarGroupConfig[] = [
     title: "Staff Management",
     icon: UserCog,
     items: [
-      { to: "/staff", label: "Staff Directory & Roles" },
+      { to: "/admin/staff", label: "Staff Directory & Roles" },
       { to: "/role-access", label: "Role-Based Access Control" },
     ],
   },
