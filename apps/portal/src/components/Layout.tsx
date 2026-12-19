@@ -41,10 +41,13 @@ export default function Layout() {
       ? "student"
       : location.pathname.startsWith("/teacher")
         ? "teacher"
+        : location.pathname === "/parent" ||
+          location.pathname.startsWith("/parent/")
+        ? "parent"
         : "admin";
 
   return (
-    <div className="min-h-screen bg-[#F4F6FB] bg-[radial-gradient(ellipse_at_top_left,_rgba(99,102,241,0.12),_transparent_50%),radial-gradient(ellipse_at_bottom_right,_rgba(56,189,248,0.10),_transparent_50%)]">
+    <div className="min-h-screen bg-[#F4F6FB] bg-[radial-gradient(ellipse_at_top_left,rgba(99,102,241,0.12),transparent_50%),radial-gradient(ellipse_at_bottom_right,rgba(56,189,248,0.10),transparent_50%)]">
       <Sidebar
         open={sidebarOpen}
         onToggle={handleToggleSidebar}

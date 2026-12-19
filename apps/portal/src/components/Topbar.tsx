@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { Search, Calendar, ChevronDown, Bell, Menu } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Search, Calendar, ChevronDown, Bell, Menu, Building2 } from "lucide-react";
 import profile from "../assets/profile.png";
 import { useToast } from "../context/AppContext.tsx";
 import GlassSurface from "./GlassSurface.tsx";
@@ -161,6 +161,17 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
           )}
         </div>
 
+        <Link
+          to="/"
+          aria-label="Return to the school website"
+          title="Return to the school website"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/80 bg-white/70 px-2.5 py-2 text-xs font-semibold text-slate-700 backdrop-blur-sm transition hover:bg-white/90 sm:px-3"
+        >
+          <Building2 size={15} />
+          <span className="text-[10px] xl:hidden">Website</span>
+          <span className="hidden xl:inline">School Website</span>
+        </Link>
+
         <div className="ml-auto flex items-center gap-3 sm:gap-4">
           <div className="relative">
             <button
@@ -221,6 +232,13 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
             </button>
             {open === "user" && (
               <div className="pop">
+                <Link
+                  to="/"
+                  className="pop-item"
+                  onClick={() => setOpen(null)}
+                >
+                  Return to School Website
+                </Link>
                 <button
                   type="button"
                   className="pop-item"
