@@ -34,8 +34,8 @@ export default function Layout() {
   useEffect(() => {
     if (!branding) return;
     const root = document.documentElement;
-    if (branding.primaryColor) root.style.setProperty("--brand-primary", branding.primaryColor);
-    if (branding.secondaryColor) root.style.setProperty("--brand-secondary", branding.secondaryColor);
+    if (branding.primary) root.style.setProperty("--brand-primary", branding.primary);
+    if (branding.secondary) root.style.setProperty("--brand-secondary", branding.secondary);
   }, [branding]);
 
   const handleToggleSidebar = useCallback(() => {

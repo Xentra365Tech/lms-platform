@@ -16,6 +16,11 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
+    /* Path aliases */
+    "paths": {
+      "@lms/shared": ["../../packages/shared/src/index.ts"]
+    },
+
     /* Linting */
     "noImplicitAny": false,
     "noUnusedLocals": true,

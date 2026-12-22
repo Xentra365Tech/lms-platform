@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Search, Calendar, ChevronDown, Bell, Menu, Building2 } from "lucide-react";
 import profile from "../assets/profile.png";
 import { useToast } from "../context/AppContext.tsx";
-import GlassSurface from "./GlassSurface.tsx";
+import { useAuth } from "../context/AuthContext.tsx";
 
 const sessions = [
   "2026/2027 Academic Session - Term 3",
@@ -26,6 +26,7 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
   const nav = useNavigate();
   const location = useLocation();
   const toast = useToast();
+  const { signOut } = useAuth();
   const headerRef = useRef<HTMLElement>(null);
   const [q, setQ] = useState("");
   const [session, setSession] = useState(sessions[0]);
@@ -73,29 +74,13 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-30 border-b border-white/60 bg-white/40 print:hidden"
+      className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/70 print:hidden"
     >
-      {/* GlassSurface Background Layer */}
-      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-        <GlassSurface
-          width="100%"
-          height="100%"
-          borderRadius={0}
-          brightness={92}
-          opacity={0.82}
-          blur={14}
-          backgroundOpacity={0.35}
-          saturation={1.4}
-          className="h-full w-full"
-        />
-      </div>
-
-      {/* Interactive Topbar Content (above GlassSurface so popovers never clip) */}
-      <div className="relative z-10 flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6">
+      <div className="flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6">
         {!sidebarOpen && onOpen && (
           <button
             type="button"
-            className="icon-btn shrink-0 bg-white/60 hover:bg-white/90"
+            className="icon-btn shrink-0 border border-slate-200/80 bg-white/80 hover:bg-white"
             aria-label="Open sidebar"
             onClick={onOpen}
           >
@@ -104,7 +89,7 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
         )}
 
         <form
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-300/80 bg-white/70 px-3.5 py-2 text-slate-600 backdrop-blur-sm sm:max-w-sm"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200/90 bg-white/85 px-3.5 py-2 text-slate-600 sm:max-w-sm"
           onSubmit={(e) => {
             e.preventDefault();
             if (q.trim()) {
@@ -134,7 +119,7 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
         <div className="relative mx-auto hidden md:block">
           <button
             type="button"
-            className="flex items-center gap-2.5 rounded-xl border border-white/80 bg-white/70 px-4 py-2 text-sm backdrop-blur-sm hover:bg-white/90"
+            className="flex items-center gap-2.5 rounded-xl border border-slate-200/90 bg-white/85 px-4 py-2 text-sm hover:bg-white"
             onClick={() => toggle("session")}
           >
             <Calendar size={16} /> {session} <ChevronDown size={16} />
@@ -165,7 +150,7 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
           to="/"
           aria-label="Return to the school website"
           title="Return to the school website"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/80 bg-white/70 px-2.5 py-2 text-xs font-semibold text-slate-700 backdrop-blur-sm transition hover:bg-white/90 sm:px-3"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white/85 px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-white sm:px-3"
         >
           <Building2 size={15} />
           <span className="text-[10px] xl:hidden">Website</span>
@@ -176,7 +161,7 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
           <div className="relative">
             <button
               type="button"
-              className="relative grid size-10 place-items-center rounded-full border border-white/80 bg-white/70 backdrop-blur-sm hover:bg-white/90 sm:size-11"
+              className="relative grid size-10 place-items-center rounded-full border border-slate-200/90 bg-white/85 hover:bg-white sm:size-11"
               aria-label="Notifications"
               onClick={() => toggle("bell")}
             >
@@ -217,13 +202,13 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
           <div className="relative">
             <button
               type="button"
-              className="flex items-center gap-2.5 rounded-full p-0.5 text-left transition-colors hover:bg-white/50 sm:rounded-xl sm:pr-2"
+              className="flex items-center gap-2.5 rounded-full p-0.5 text-left transition-colors hover:bg-slate-900/5 sm:rounded-xl sm:pr-2"
               onClick={() => toggle("user")}
             >
               <img
                 src={profile}
                 alt={userName}
-                className="size-9 rounded-full object-cover ring-2 ring-white/80 sm:size-10"
+                className="size-9 rounded-full object-cover ring-2 ring-white sm:size-10"
               />
               <div className="hidden leading-tight sm:block">
                 <strong className="block text-sm">{userName}</strong>
@@ -232,11 +217,7 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
             </button>
             {open === "user" && (
               <div className="pop">
-                <Link
-                  to="/"
-                  className="pop-item"
-                  onClick={() => setOpen(null)}
-                >
+                <Link to="/" className="pop-item" onClick={() => setOpen(null)}>
                   Return to School Website
                 </Link>
                 <button
@@ -282,9 +263,13 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
                 <button
                   type="button"
                   className="pop-item"
-                  onClick={() => {
+                  onClick={async () => {
                     setOpen(null);
-                    toast("Signed out (demo only, no backend yet)");
+                    try {
+                      await signOut?.();
+                    } finally {
+                      nav("/login", { replace: true });
+                    }
                   }}
                 >
                   Sign out

@@ -17,6 +17,8 @@ export const lmsApi = {
   getInvoices: () => apiFetch<{ invoices: Array<Record<string, unknown>> }>("/api/invoices"),
   getAnnouncements: () =>
     apiFetch<{ announcements: Array<Record<string, unknown>> }>("/api/announcements"),
+  getGrades: () => apiFetch<{ grades: Array<Record<string, unknown>> }>("/api/grades"),
+  getAttendance: () => apiFetch<{ records: Array<Record<string, unknown>> }>("/api/attendance"),
   saveAttendance: (payload: Record<string, unknown>) =>
     apiFetch<{ attendance: Record<string, unknown> }>("/api/attendance", {
       method: "POST",

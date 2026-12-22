@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import logo from "../assets/logo.png";
 import { HelpIcon } from "./icons.tsx";
-import GlassSurface from "./GlassSurface.tsx";
 import type { LucideIcon } from "lucide-react";
 
 interface SidebarGroupConfig {
@@ -34,7 +33,7 @@ const adminGroups: SidebarGroupConfig[] = [
     title: "Student Records Management",
     icon: GraduationCap,
     items: [
-      { to: "/Students", label: "Student Directory & Roster" },
+      { to: "/students", label: "Student Directory & Roster" },
       { to: "/enrollment", label: "Enrollment & Class Promotion" },
     ],
   },
@@ -250,6 +249,7 @@ export default function Sidebar({
 }: SidebarProps) {
   const { pathname } = useLocation();
   const navId = useId();
+
   const groups =
     variant === "student"
       ? studentGroups
@@ -298,31 +298,11 @@ export default function Sidebar({
   return (
     <aside
       id={navId}
-      className={`fixed inset-y-0 left-0 z-40 flex h-screen flex-col overflow-hidden border-r border-white/60 bg-white/40 transition-[width,box-shadow] duration-200 ease-out print:hidden ${
-        open ? "w-[268px] shadow-2xl sm:w-[280px]" : "w-20 shadow-none"
+      className={`fixed inset-y-0 left-0 z-40 flex h-screen flex-col border-r border-slate-200/80 bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/70 transition-[width,box-shadow] duration-200 ease-out print:hidden ${
+        open ? "w-[268px] shadow-xl sm:w-[280px]" : "w-20 shadow-none"
       }`}
     >
-      {/* GlassSurface Background Layer */}
-      <div className="pointer-events-none absolute inset-0 z-0">
-        <GlassSurface
-          width="100%"
-          height="100%"
-          borderRadius={0}
-          brightness={92}
-          opacity={0.82}
-          blur={14}
-          backgroundOpacity={0.35}
-          saturation={1.4}
-          className="h-full w-full"
-        />
-      </div>
-
-      {/* Interactive Sidebar Foreground */}
-      <div
-        className={`relative z-10 flex h-full flex-col ${
-          open ? "p-4" : "px-2.5 py-4"
-        }`}
-      >
+      <div className={`flex h-full flex-col ${open ? "p-4" : "px-2.5 py-4"}`}>
         <div
           className={`flex flex-none items-center pb-4 ${
             open ? "gap-2.5 px-1" : "flex-col gap-2 px-0"
@@ -331,7 +311,9 @@ export default function Sidebar({
           <img src={logo} alt="MightyEd" className="size-9 shrink-0 sm:size-10" />
           {open && (
             <div className="min-w-0 leading-tight">
-              <strong className="block truncate text-base sm:text-lg">MightyEd</strong>
+              <strong className="block truncate text-base text-slate-900 sm:text-lg">
+                MightyEd
+              </strong>
               <span className="block truncate text-xs text-slate-600">{portalLabel}</span>
             </div>
           )}
@@ -341,7 +323,7 @@ export default function Sidebar({
             onClick={onToggle}
             title={open ? "Collapse sidebar" : "Expand sidebar"}
             aria-label={open ? "Collapse sidebar" : "Expand sidebar"}
-            className={`icon-btn relative z-50 shrink-0 text-slate-700 hover:bg-white/70 hover:text-[#3f01ad] ${
+            className={`icon-btn shrink-0 text-slate-700 hover:bg-slate-900/5 hover:text-[#3f01ad] ${
               open ? "ml-auto" : "mx-auto"
             }`}
           >
@@ -359,13 +341,13 @@ export default function Sidebar({
                   <button
                     type="button"
                     onClick={() => toggleGroup(g.title)}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-[#33343a] hover:bg-white/60"
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-600 hover:bg-slate-900/5"
                   >
-                    <GroupIcon size={14} className="shrink-0 text-slate-600" />
+                    <GroupIcon size={14} className="shrink-0 text-slate-500" />
                     <span className="flex-1 truncate">{g.title}</span>
                     <ChevronDown
                       size={14}
-                      className={`shrink-0 text-slate-500 transition-transform ${
+                      className={`shrink-0 text-slate-400 transition-transform ${
                         isOpen ? "" : "-rotate-90"
                       }`}
                     />
@@ -380,10 +362,10 @@ export default function Sidebar({
                             to={to}
                             end={ROOT_ROUTES.includes(to)}
                             onClick={onClose}
-                            className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] transition-colors hover:bg-white/60 ${
+                            className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] transition-colors hover:bg-slate-900/5 ${
                               active
-                                ? "bg-indigo-100/80 font-semibold text-[#3f01ad]"
-                                : "text-[#3d3e45]"
+                                ? "bg-indigo-50/90 font-semibold text-[#3f01ad]"
+                                : "text-slate-700"
                             }`}
                           >
                             <span
@@ -414,8 +396,8 @@ export default function Sidebar({
                     title={`${g.title} — ${primaryItem.label}`}
                     className={`grid size-11 place-items-center rounded-xl transition-colors ${
                       active
-                        ? "bg-indigo-100/85 text-[#3f01ad]"
-                        : "text-slate-700 hover:bg-white/65 hover:text-slate-900"
+                        ? "bg-indigo-50/90 text-[#3f01ad]"
+                        : "text-slate-700 hover:bg-slate-900/5 hover:text-slate-900"
                     }`}
                   >
                     <GroupIcon size={20} />
@@ -427,13 +409,13 @@ export default function Sidebar({
         </nav>
 
         {open ? (
-          <div className="-mx-4 -mb-4 mt-auto flex-none border-t border-white/60 bg-indigo-50/60 p-4 backdrop-blur-sm">
+          <div className="-mx-4 -mb-4 mt-auto flex-none border-t border-slate-200/80 bg-indigo-50/60 p-4 backdrop-blur-md">
             <NavLink
               to="/help"
               onClick={onClose}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] hover:bg-white/60 ${
-                  isActive ? "bg-white/75 font-semibold text-[#3f01ad]" : "text-[#3d3e45]"
+                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] hover:bg-white/70 ${
+                  isActive ? "bg-white/90 font-semibold text-[#3f01ad]" : "text-slate-700"
                 }`
               }
             >
@@ -442,7 +424,7 @@ export default function Sidebar({
               </span>
               Help &amp; Support Center
             </NavLink>
-            <div className="mt-2 flex justify-between rounded-lg bg-white/80 p-3 text-xs">
+            <div className="mt-2 flex justify-between rounded-lg border border-slate-200/70 bg-white/80 p-3 text-xs">
               System Core <b className="text-indigo-700">MightyEd v3.4</b>
             </div>
           </div>
@@ -453,7 +435,7 @@ export default function Sidebar({
               title="Help & Support Center"
               className={({ isActive }) =>
                 `grid size-11 place-items-center rounded-xl ${
-                  isActive ? "bg-indigo-100/85 text-[#3f01ad]" : "text-slate-700 hover:bg-white/65"
+                  isActive ? "bg-indigo-50/90 text-[#3f01ad]" : "text-slate-700 hover:bg-slate-900/5"
                 }`
               }
             >

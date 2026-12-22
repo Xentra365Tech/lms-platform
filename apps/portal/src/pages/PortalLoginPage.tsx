@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Users, Mail, Lock, Building2 } from "lucide-react";
+import { useAuth } from "../context/AuthContext.tsx";
+import { supabase } from "../lib/supabase.ts";
 
 const ROLE_META = {
   admin: {
@@ -11,7 +13,7 @@ const ROLE_META = {
   teacher: {
     label: "Teacher Portal",
     placeholder: "teacher@meadowbrookhall.edu.ng",
-    dest: "/teacher/assignments",
+    dest: "/teacher",
   },
   student: {
     label: "Student Portal",
@@ -25,6 +27,14 @@ const ROLE_META = {
   },
 };
 
+const ROLE_DEST: Record<string, string> = {
+  SUPER_ADMIN: "/super-admin",
+  SCHOOL_ADMIN: "/admin",
+  TEACHER: "/teacher",
+  STUDENT: "/student",
+  PARENT: "/parent/tuition-bills",
+};
+
 type PortalRole = keyof typeof ROLE_META;
 const PORTAL_ROLES: PortalRole[] = ["admin", "teacher", "student", "parent"];
 
@@ -35,15 +45,47 @@ function isPortalRole(role: string | undefined): role is PortalRole {
 export default function PortalLoginPage() {
   const { role } = useParams();
   const nav = useNavigate();
+  const { signIn, branding } = useAuth();
+
   const activeRole = isPortalRole(role) ? role : "parent";
   const meta = ROLE_META[activeRole];
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    nav(meta.dest);
+    setErrorMsg(null);
+    setSubmitting(true);
+
+    try {
+      await signIn(email.trim(), password);
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+
+      if (token) {
+        const res = await fetch(
+          `${(import.meta.env.VITE_API_URL ?? "http://localhost:4000").replace(/\/+$/, "")}/api/auth/me`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (res.ok) {
+          const me = (await res.json()) as { user?: { role?: string } };
+          const serverRole = me.user?.role;
+          if (serverRole && ROLE_DEST[serverRole]) {
+            nav(ROLE_DEST[serverRole], { replace: true });
+            return;
+          }
+        }
+      }
+
+      nav(meta.dest, { replace: true });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Sign-in failed");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -58,19 +100,13 @@ export default function PortalLoginPage() {
           <span className="grid size-7 place-items-center rounded bg-[#881337] text-white">
             <Building2 size={14} />
           </span>
-          Meadowbrook Hall
+          {branding?.schoolName ?? "Meadowbrook Hall"}
         </Link>
         <div className="flex items-center gap-3">
-          <Link
-            to="/"
-            className="hidden text-xs font-semibold text-slate-600 hover:text-indigo-600 sm:inline"
-          >
+          <Link to="/" className="hidden text-xs font-semibold text-slate-600 hover:text-indigo-600 sm:inline">
             School Website
           </Link>
-          <Link
-            to="/portals"
-            className="text-xs font-semibold text-slate-600 hover:text-indigo-600"
-          >
+          <Link to="/portals" className="text-xs font-semibold text-slate-600 hover:text-indigo-600">
             ← Back to Portals
           </Link>
         </div>
@@ -98,19 +134,24 @@ export default function PortalLoginPage() {
           <div className="mx-auto grid size-11 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
             <Users size={20} />
           </div>
-          <h1 className="mt-4 text-center text-xl font-bold text-slate-900">
-            {meta.label}
-          </h1>
+          <h1 className="mt-4 text-center text-xl font-bold text-slate-900">{meta.label}</h1>
           <p className="mt-1 text-center text-xs text-slate-500">
             Sign in to view report cards, attendance, and fee receipts.
           </p>
+
+          {errorMsg && (
+            <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+              {errorMsg}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="mt-6 space-y-4 text-xs">
             <label className="grid gap-1.5 font-semibold text-slate-700">
               Email or Portal ID
               <div className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 focus-within:border-indigo-500">
                 <Mail size={14} className="text-slate-400" />
                 <input
-                  type="text"
+                  type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -137,20 +178,12 @@ export default function PortalLoginPage() {
 
             <button
               type="submit"
-              className="w-full rounded-lg bg-indigo-600 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700"
+              disabled={submitting}
+              className="w-full rounded-lg bg-indigo-600 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:opacity-60"
             >
-              Login to {meta.label}
+              {submitting ? "Signing in…" : `Login to ${meta.label}`}
             </button>
           </form>
-
-          <div className="mt-4 flex flex-col items-center gap-2 text-[11px] text-slate-400">
-            <Link to="/portals" className="hover:text-indigo-600">
-              ← Back to Portals
-            </Link>
-            <Link to="/" className="font-semibold hover:text-indigo-600">
-              Return to School Website
-            </Link>
-          </div>
         </div>
       </main>
     </div>

@@ -33,6 +33,8 @@ export interface AuthMeResponse {
 interface AuthContextValue {
   session: Session | null;
   profile: AuthMeResponse | null;
+  user: PortalUser | null;
+  tenant: TenantConfig | null;
   branding: TenantConfig["branding"] | null;
   tenantId: string;
   loading: boolean;
@@ -50,6 +52,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [branding, setBranding] = useState<TenantConfig["branding"] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const user = profile?.user ?? null;
+  const tenant = profile?.tenant ?? null;
 
   const tenantId = useMemo(
     () => profile?.tenant?.tenantId ?? getActiveTenantId(),
@@ -106,20 +111,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [hydrate]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    setError(null);
-    setLoading(true);
-    const { data, error: authError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    if (authError) {
-      setLoading(false);
-      throw authError;
-    }
-    setSession(data.session);
-    await hydrate(data.session);
-  }, [hydrate]);
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      setError(null);
+      setLoading(true);
+      const { data, error: authError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (authError) {
+        setLoading(false);
+        throw authError;
+      }
+      setSession(data.session);
+      await hydrate(data.session);
+    },
+    [hydrate]
+  );
 
   const signOut = useCallback(async () => {
     setError(null);
@@ -137,6 +145,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       session,
       profile,
+      user,
+      tenant,
       branding,
       tenantId,
       loading,
@@ -145,7 +155,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       refreshProfile,
     }),
-    [session, profile, branding, tenantId, loading, error, signIn, signOut, refreshProfile]
+    [session, profile, user, tenant, branding, tenantId, loading, error, signIn, signOut, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
