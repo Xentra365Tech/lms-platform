@@ -6,12 +6,12 @@ import { registerAuthRoutes } from "./routes/auth.js";
 import { registerLmsRoutes } from "./routes/lms.js";
 import cors from "@fastify/cors";
 
-declare module "fastify" {
-  interface FastifyRequest {
-    tenant: TenantConfig | null;
-    authUser: AuthUser | null;
-  }
-}
+// declare module "fastify" {
+//   interface FastifyRequest {
+//     tenant: TenantConfig | null;
+//     authUser: AuthUser | null;
+//   }
+// }
 
 
 
