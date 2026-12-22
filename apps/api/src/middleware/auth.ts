@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { supabaseAdmin } from "../db/supabase.js";
 import { pool } from "../db/pool.js";
+import type { TenantConfig } from "@lms/shared";
 
 export type UserRole =
   | "SUPER_ADMIN"

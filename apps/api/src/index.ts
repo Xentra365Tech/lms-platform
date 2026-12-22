@@ -13,12 +13,13 @@ declare module "fastify" {
   }
 }
 
+
+
+const app = Fastify({ logger: true });
 await app.register(cors, {
   origin: process.env.CORS_ORIGIN ?? "http://localhost:5173",
   credentials: true,
 });
-
-const app = Fastify({ logger: true });
 app.decorateRequest("tenant", null);
 app.decorateRequest("authUser", null);
 
