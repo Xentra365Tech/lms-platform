@@ -1,16 +1,26 @@
 import Fastify from "fastify";
 import type { TenantConfig } from "@lms/shared";
 import { resolveTenant } from "./tenant/resolve.js";
+import type { AuthUser } from "./middleware/auth.js";
+import { registerAuthRoutes } from "./routes/auth.js";
+import { registerLmsRoutes } from "./routes/lms.js";
+import cors from "@fastify/cors";
 
 declare module "fastify" {
   interface FastifyRequest {
     tenant: TenantConfig | null;
+    authUser: AuthUser | null;
   }
 }
 
+await app.register(cors, {
+  origin: process.env.CORS_ORIGIN ?? "http://localhost:5173",
+  credentials: true,
+});
+
 const app = Fastify({ logger: true });
 app.decorateRequest("tenant", null);
-
+app.decorateRequest("authUser", null);
 
 app.addHook("onRequest", async (req, reply) => {
   if (req.url === "/health") return;
@@ -20,6 +30,9 @@ app.addHook("onRequest", async (req, reply) => {
 
 app.get("/health", async () => ({ ok: true }));
 app.get("/v1/tenant/branding", async (req) => req.tenant!.branding);
+
+await registerAuthRoutes(app);
+await registerLmsRoutes(app);
 
 const port = Number(process.env.PORT ?? 4000);
 app.listen({ port, host: "0.0.0.0" });

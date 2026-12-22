@@ -1,0 +1,158 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import type { Session } from "@supabase/supabase-js";
+import type { TenantConfig } from "@lms/shared";
+import { supabase } from "../lib/supabase";
+import { apiFetch, getActiveTenantId } from "../lib/api";
+
+export interface PortalUser {
+  id: string;
+  auth_user_id: string;
+  tenant_id: string | null;
+  role: "SUPER_ADMIN" | "SCHOOL_ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
+  full_name: string;
+  email: string;
+  is_active: boolean;
+}
+
+export interface AuthMeResponse {
+  user: PortalUser;
+  tenant: TenantConfig | null;
+  studentProfile: Record<string, unknown> | null;
+  staffProfile: Record<string, unknown> | null;
+  wards: Array<Record<string, unknown>>;
+}
+
+interface AuthContextValue {
+  session: Session | null;
+  profile: AuthMeResponse | null;
+  branding: TenantConfig["branding"] | null;
+  tenantId: string;
+  loading: boolean;
+  error: string | null;
+  signIn: (email: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<AuthMeResponse | null>(null);
+  const [branding, setBranding] = useState<TenantConfig["branding"] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const tenantId = useMemo(
+    () => profile?.tenant?.tenantId ?? getActiveTenantId(),
+    [profile?.tenant?.tenantId]
+  );
+
+  const hydrate = useCallback(async (activeSession: Session | null) => {
+    setError(null);
+
+    if (!activeSession) {
+      setProfile(null);
+      setBranding(null);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const currentTenant = getActiveTenantId();
+      const [me, tenantBranding] = await Promise.all([
+        apiFetch<AuthMeResponse>("/api/auth/me", {}, currentTenant),
+        apiFetch<TenantConfig["branding"]>("/v1/tenant/branding", {}, currentTenant).catch(
+          () => null
+        ),
+      ]);
+      setProfile(me);
+      setBranding(tenantBranding ?? me.tenant?.branding ?? null);
+    } catch (err) {
+      setProfile(null);
+      setError(err instanceof Error ? err.message : "Failed to load session profile");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setSession(data.session);
+      void hydrate(data.session);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!mounted) return;
+      setSession(nextSession);
+      void hydrate(nextSession);
+    });
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [hydrate]);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    setError(null);
+    setLoading(true);
+    const { data, error: authError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (authError) {
+      setLoading(false);
+      throw authError;
+    }
+    setSession(data.session);
+    await hydrate(data.session);
+  }, [hydrate]);
+
+  const signOut = useCallback(async () => {
+    setError(null);
+    await supabase.auth.signOut();
+    setSession(null);
+    setProfile(null);
+    setBranding(null);
+  }, []);
+
+  const refreshProfile = useCallback(async () => {
+    await hydrate(session);
+  }, [hydrate, session]);
+
+  const value = useMemo(
+    () => ({
+      session,
+      profile,
+      branding,
+      tenantId,
+      loading,
+      error,
+      signIn,
+      signOut,
+      refreshProfile,
+    }),
+    [session, profile, branding, tenantId, loading, error, signIn, signOut, refreshProfile]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
+  return ctx;
+}

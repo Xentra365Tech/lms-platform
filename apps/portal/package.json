@@ -11,6 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-table": "^8.20.5",
     "lucide-react": "^1.81.0",

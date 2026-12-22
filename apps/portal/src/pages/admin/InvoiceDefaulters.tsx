@@ -1,54 +1,203 @@
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, Search, ChevronDown, X, Megaphone, UserRound, Phone, Mail, Smartphone, Send } from "lucide-react";
 import Breadcrumb from "../../components/Breadcrumb.tsx";
 import { useToast } from "../../context/AppContext.tsx";
 import StatusFooter from "../../components/StatusFooter.tsx";
+import { lmsApi } from "../../lib/lms.ts";
 
-const ROWS = [
-  { i:"AI", name:"Abubakar Ibrahim", id:"MIS/2024/0091", cls:"JSS 3B", cc:"bg-indigo-100 text-brand", parent:"Mallam Yusuf Abubakar", phone:"0805 444 1122", email:"y.abubakar@gmail.com", inv:"INV-2026-0042", date:"02 Sept 2026", billed:"₦300,000", paid:"₦150,000", balance:"₦150,000", bc:"text-red-600", severity:"critical", days:28 },
-  { i:"OC", name:"Okafor Chinedu", id:"MIS/2024/0310", cls:"SSS 1 Gold", cc:"bg-orange-100 text-orange-700", parent:"Mr. Emeka Okafor", phone:"0803 111 9988", email:"e.okafor@gmail.com", inv:"INV-2026-0188", date:"02 Sept 2026", billed:"₦310,000", paid:"₦0.00", balance:"₦310,000", bc:"text-red-600", severity:"critical", days:21 },
-  { i:"OC", name:"Okonkwo Chidimma", id:"MIS/2024/0188", cls:"SSS 2 Gold", cc:"bg-purple-100 text-purple-700", parent:"Mrs. Grace Okonkwo", phone:"0802 987 6543", email:"g.okonkwo@gmail.com", inv:"INV-2026-0512", date:"02 Sept 2026", billed:"₦310,000", paid:"₦260,000", balance:"₦50,000", bc:"text-orange-500", severity:"partial", days:14 },
-  { i:"AS", name:"Adebayo Samuel", id:"MIS/2024/0142", cls:"SSS 2 Gold", cc:"bg-green-100 text-green-700", parent:"Dr. Kunle Adebayo", phone:"0803 123 4567", email:"k.adebayo@gmail.com", inv:"INV-2026-0891", date:"02 Sept 2026", billed:"₦310,000", paid:"₦310,000", balance:"₦0.00", bc:"text-green-600", severity:"clear", days:0 },
-  { i:"DM", name:"Danjuma Mary", id:"MIS/2025/0114", cls:"JSS 1 Silver", cc:"bg-indigo-100 text-brand", parent:"Alh. Kabir Danjuma", phone:"0807 555 3344", email:"k.danjuma@gmail.com", inv:"INV-2026-0744", date:"02 Sept 2026", billed:"₦285,000", paid:"₦175,000", balance:"₦110,000", bc:"text-red-600", severity:"critical", days:18 },
-];
+interface InvoiceRow {
+  id: string;
+  i: string;
+  name: string;
+  studentCode: string;
+  cls: string;
+  cc: string;
+  parent: string;
+  phone: string;
+  email: string;
+  inv: string;
+  date: string;
+  billedNum: number;
+  paidNum: number;
+  balanceNum: number;
+  billed: string;
+  paid: string;
+  balance: string;
+  bc: string;
+  severity: "critical" | "partial" | "clear";
+  days: number;
+}
+
+const fmtNaira = (n: number) => `₦${Math.max(0, n).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("") || "ST";
+
+function normalizeInvoices(
+  invoices: Array<Record<string, unknown>>,
+  students: Array<Record<string, unknown>>
+): InvoiceRow[] {
+  const studentById = new Map<string, Record<string, unknown>>();
+  for (const s of students) {
+    const key = String(s.id ?? s.student_id ?? "");
+    if (key) studentById.set(key, s);
+  }
+
+  return invoices.map((raw, idx) => {
+    const studentId = String(raw.student_id ?? raw.studentId ?? "");
+    const stu = studentById.get(studentId) ?? {};
+    const name = String(raw.student_name ?? stu.full_name ?? stu.name ?? `Student ${idx + 1}`);
+    const studentCode = String(
+  (raw.admission_number ?? stu.admission_number ?? stu.student_code ?? studentId) ||
+    `STU-${idx + 1}`
+);
+    const cls = String(raw.class_name ?? stu.class_name ?? stu.cls ?? "Unassigned");
+
+    const billedNum = Number(raw.total_amount ?? raw.amount ?? raw.billed ?? 0) || 0;
+    const paidNum = Number(raw.amount_paid ?? raw.paid_amount ?? raw.paid ?? 0) || 0;
+    const balanceNum =
+      raw.balance !== undefined
+        ? Number(raw.balance) || 0
+        : Math.max(0, billedNum - paidNum);
+
+    const dueDate = raw.due_date ? new Date(String(raw.due_date)) : null;
+    const days =
+      balanceNum <= 0
+        ? 0
+        : dueDate && !Number.isNaN(dueDate.getTime())
+          ? Math.max(1, Math.floor((Date.now() - dueDate.getTime()) / (1000 * 60 * 60 * 24)))
+          : 15;
+
+    const statusStr = String(raw.status ?? "").toLowerCase();
+    const severity: InvoiceRow["severity"] =
+      balanceNum <= 0 || statusStr === "paid"
+        ? "clear"
+        : days > 20 || statusStr === "overdue"
+          ? "critical"
+          : "partial";
+
+    const colors = [
+      "bg-indigo-100 text-brand",
+      "bg-orange-100 text-orange-700",
+      "bg-purple-100 text-purple-700",
+      "bg-green-100 text-green-700",
+    ];
+
+    return {
+      id: String(raw.id ?? `inv-${idx + 1}`),
+      i: initials(name),
+      name,
+      studentCode,
+      cls,
+      cc: colors[idx % colors.length],
+      parent: String(raw.guardian_name ?? stu.guardian_name ?? "—"),
+      phone: String(raw.guardian_phone ?? stu.guardian_phone ?? "—"),
+      email: String(raw.guardian_email ?? stu.guardian_email ?? "—"),
+      inv: String(raw.invoice_number ?? raw.reference ?? raw.id ?? `INV-${idx + 1}`),
+      date: raw.created_at ? new Date(String(raw.created_at)).toLocaleDateString("en-GB") : "—",
+      billedNum,
+      paidNum,
+      balanceNum,
+      billed: fmtNaira(billedNum),
+      paid: fmtNaira(paidNum),
+      balance: fmtNaira(balanceNum),
+      bc: severity === "clear" ? "text-green-600" : severity === "critical" ? "text-red-600" : "text-orange-500",
+      severity,
+      days,
+    };
+  });
+}
 
 export default function InvoiceDefaulters() {
-  // Page flow: filter overdue invoices, inspect a selected account, and dispatch individual or bulk notices.
   const toast = useToast();
+  const [rows, setRows] = useState<InvoiceRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
   const [tab, setTab] = useState("defaulters");
-  const [selected, setSelected] = useState<(typeof ROWS)[number] | null>(ROWS[0]);
+  const [selected, setSelected] = useState<InvoiceRow | null>(null);
   const [q, setQ] = useState("");
   const [channel, setChannel] = useState({ sms: true, portal: true, email: true });
   const [template, setTemplate] = useState("Notice 2: Final Warning Before Portal Restriction");
   const [classFilter, setClassFilter] = useState("All Classes");
-  const [durationFilter, setDurationFilter] = useState("Overdue > 14 Days");
-  const [statusFilter, setStatusFilter] = useState("Overdue / Defaulter");
-  const [selectedIds, setSelectedIds] = useState(new Set([ROWS[0].id]));
-  const filteredRows = ROWS.filter((row) => {
-    const matchesQuery = !q || `${row.name} ${row.id} ${row.inv}`.toLowerCase().includes(q.toLowerCase());
-    const matchesClass = classFilter === "All Classes" || row.cls.includes(classFilter);
-    const matchesDuration =
-      durationFilter === "All durations" ||
-      (durationFilter === "Overdue > 14 Days" && row.days > 14) ||
-      (durationFilter === "Overdue > 21 Days" && row.days > 21) ||
-      (durationFilter === "1–14 Days" && row.days >= 1 && row.days <= 14);
-    const matchesStatus =
-      statusFilter === "All statuses" ||
-      (statusFilter === "Overdue / Defaulter" && row.days > 0) ||
-      (statusFilter === "Critical" && row.severity === "critical") ||
-      (statusFilter === "Partial" && row.severity === "partial") ||
-      (statusFilter === "Cleared" && row.severity === "clear");
-    const matchesTab =
-      tab === "all" ||
-      (tab === "defaulters" && row.days > 0) ||
-      (tab === "approvals" && row.severity === "partial");
-    return matchesQuery && matchesClass && matchesDuration && matchesStatus && matchesTab;
-  });
-  const toggleSelected = (id) => setSelectedIds((current) => {
-    const next = new Set(current);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
+  const [durationFilter, setDurationFilter] = useState("All durations");
+  const [statusFilter, setStatusFilter] = useState("All statuses");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [invRes, stuRes] = await Promise.all([
+        lmsApi.getInvoices(),
+        lmsApi.getStudents().catch(() => ({ students: [] })),
+      ]);
+      const normalized = normalizeInvoices(invRes.invoices ?? [], stuRes.students ?? []);
+      setRows(normalized);
+      setSelected((prev) => prev ?? normalized[0] ?? null);
+    } catch (err) {
+      setRows([]);
+      setError(err instanceof Error ? err.message : "Failed to load invoices");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const filteredRows = useMemo(
+    () =>
+      rows.filter((row) => {
+        const matchesQuery = !q || `${row.name} ${row.studentCode} ${row.inv}`.toLowerCase().includes(q.toLowerCase());
+        const matchesClass = classFilter === "All Classes" || row.cls.includes(classFilter);
+        const matchesDuration =
+          durationFilter === "All durations" ||
+          (durationFilter === "Overdue > 14 Days" && row.days > 14) ||
+          (durationFilter === "Overdue > 21 Days" && row.days > 21) ||
+          (durationFilter === "1–14 Days" && row.days >= 1 && row.days <= 14);
+        const matchesStatus =
+          statusFilter === "All statuses" ||
+          (statusFilter === "Overdue / Defaulter" && row.balanceNum > 0) ||
+          (statusFilter === "Critical" && row.severity === "critical") ||
+          (statusFilter === "Partial" && row.severity === "partial") ||
+          (statusFilter === "Cleared" && row.severity === "clear");
+        const matchesTab =
+          tab === "all" ||
+          (tab === "defaulters" && row.balanceNum > 0) ||
+          (tab === "approvals" && row.severity === "partial");
+        return matchesQuery && matchesClass && matchesDuration && matchesStatus && matchesTab;
+      }),
+    [rows, q, classFilter, durationFilter, statusFilter, tab]
+  );
+
+  const totals = useMemo(() => {
+    let overdue = 0;
+    let criticalCount = 0;
+    let criticalBalance = 0;
+    for (const r of rows) {
+      if (r.balanceNum > 0) overdue += r.balanceNum;
+      if (r.severity === "critical") {
+        criticalCount += 1;
+        criticalBalance += r.balanceNum;
+      }
+    }
+    return { overdue, criticalCount, criticalBalance };
+  }, [rows]);
+
+  const toggleSelected = (id: string) =>
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   return (
     <div className="-m-4 sm:-m-6 flex min-h-screen flex-col">
@@ -60,52 +209,73 @@ export default function InvoiceDefaulters() {
         <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-xl font-bold">Invoice & Defaulters Management</h1>
-            <p className="mt-1 max-w-xl text-sm text-slate-500">Track individual student fee billing, view paid vs. outstanding ledger balances, batch-generate termly invoices, and issue automated reminders to fee defaulters.</p>
+            <p className="mt-1 max-w-xl text-sm text-slate-500">
+              Track individual student fee billing, view paid vs. outstanding ledger balances, and dispatch reminders to fee defaulters.
+            </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
             <button className="btn btn-ghost" onClick={() => toast("Exporting defaulters list...")}><Download size={14} /> Export Defaulters</button>
             <button className="btn btn-ghost" onClick={() => toast("Broadcasting bulk reminders...")}><Megaphone size={14} /> Broadcast Bulk Reminders</button>
-            <button className="btn btn-primary" onClick={() => toast("Generating term invoices...")}>+ Generate Term Invoices</button>
+            <button className="btn btn-primary" onClick={() => void load()}><Search size={14} /> Refresh Ledger</button>
           </div>
         </div>
 
+        {error && (
+          <div className="mb-4 flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <span>Invoice API error: {error}</span>
+            <button className="btn btn-ghost btn-sm" onClick={() => void load()}>Retry</button>
+          </div>
+        )}
+
         <div className="mb-5 grid gap-5 sm:grid-cols-3">
-          <div className="card"><p className="text-xs text-slate-500 mb-1">Total Overdue Amount</p><p className="text-2xl font-bold text-orange-600">₦87,300,000.00</p><p className="text-xs text-slate-500 mt-1">Across 214 Student Accounts (22.7% of term total)</p></div>
-          <div className="card"><p className="text-xs text-slate-500 mb-1">Critical Defaulters (&gt;30 Days)</p><p className="text-2xl font-bold text-red-600">48 Critical Accounts</p><p className="text-xs text-slate-500 mt-1">Cumulative Overdue Balance: ₦24,800,000.00</p></div>
-          <div className="card"><p className="text-xs text-slate-500 mb-1">Automated Reminders Dispatched</p><p className="text-2xl font-bold">542 Alerts Issued</p><p className="text-xs text-slate-500 mt-1">380 SMS • 162 Emails • 42 Agreements</p></div>
+          <div className="card">
+            <p className="text-xs text-slate-500 mb-1">Total Overdue Amount</p>
+            <p className="text-2xl font-bold text-orange-600">{loading ? "…" : fmtNaira(totals.overdue)}</p>
+            <p className="text-xs text-slate-500 mt-1">Across {rows.filter((r) => r.balanceNum > 0).length} open accounts</p>
+          </div>
+          <div className="card">
+            <p className="text-xs text-slate-500 mb-1">Critical Defaulters</p>
+            <p className="text-2xl font-bold text-red-600">{loading ? "…" : `${totals.criticalCount} Accounts`}</p>
+            <p className="text-xs text-slate-500 mt-1">Balance: {fmtNaira(totals.criticalBalance)}</p>
+          </div>
+          <div className="card">
+            <p className="text-xs text-slate-500 mb-1">Total Invoices</p>
+            <p className="text-2xl font-bold">{loading ? "…" : rows.length}</p>
+            <p className="text-xs text-slate-500 mt-1">Synced from /api/invoices</p>
+          </div>
         </div>
 
         <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
           <div className="flex flex-col gap-4">
-            {/* tabs + search */}
             <div className="card p-0 overflow-hidden">
               <div className="flex border-b border-slate-200">
-                {[["all","All Invoices (1,248)"],["defaulters","Defaulters & Overdue 214"],["approvals","Approvals Queue"]].map(([k,l])=>(
-                  <button key={k} onClick={() => setTab(k)}
-                    className={`flex-1 py-3 text-sm font-medium ${tab===k?"border-b-2 border-brand text-brand bg-indigo-50/50":"text-slate-600 hover:bg-slate-50"}`}>
-                    {l}{k==="approvals"&&<span className="ml-1 size-2 inline-block rounded-full bg-red-500" />}
+                {[
+                  ["all", `All Invoices (${rows.length})`],
+                  ["defaulters", `Defaulters (${rows.filter((r) => r.balanceNum > 0).length})`],
+                  ["approvals", "Partial Balances"],
+                ].map(([k, l]) => (
+                  <button
+                    key={k}
+                    onClick={() => setTab(k)}
+                    className={`flex-1 py-3 text-sm font-medium ${tab === k ? "border-b-2 border-brand text-brand bg-indigo-50/50" : "text-slate-600 hover:bg-slate-50"}`}
+                  >
+                    {l}
                   </button>
                 ))}
               </div>
               <div className="flex flex-wrap gap-3 p-3">
                 <label className="flex flex-1 min-w-48 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-500">
-                  <Search size={15} /><input className="flex-1 bg-transparent text-sm text-ink outline-none" placeholder="Search student, adm ID, invoice…" value={q} onChange={(e)=>setQ(e.target.value)} />
+                  <Search size={15} />
+                  <input className="flex-1 bg-transparent text-sm text-ink outline-none" placeholder="Search student, adm ID, invoice…" value={q} onChange={(e) => setQ(e.target.value)} />
                 </label>
                 <select value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none">
-                  <option>All Classes</option><option>JSS 1</option><option>JSS 3</option><option>SSS 1</option><option>SSS 2</option>
+                  <option>All Classes</option><option>JSS 1</option><option>JSS 2</option><option>JSS 3</option><option>SSS 1</option><option>SSS 2</option><option>SSS 3</option>
                 </select>
                 <select value={durationFilter} onChange={(e) => setDurationFilter(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none">
-                  <option>Overdue &gt; 14 Days</option>
-                  <option>Overdue &gt; 21 Days</option>
-                  <option>1–14 Days</option>
-                  <option>All durations</option>
+                  <option>All durations</option><option>1–14 Days</option><option>Overdue &gt; 14 Days</option><option>Overdue &gt; 21 Days</option>
                 </select>
                 <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none">
-                  <option>Overdue / Defaulter</option>
-                  <option>Critical</option>
-                  <option>Partial</option>
-                  <option>Cleared</option>
-                  <option>All statuses</option>
+                  <option>All statuses</option><option>Overdue / Defaulter</option><option>Critical</option><option>Partial</option><option>Cleared</option>
                 </select>
                 <button className="icon-btn" onClick={() => toast("Filters are applied automatically")}><ChevronDown size={15} /></button>
               </div>
@@ -117,42 +287,54 @@ export default function InvoiceDefaulters() {
                   <span className="font-semibold text-sm">Filtered Ledger Records</span>
                   <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-brand">{filteredRows.length} Matching Accounts</span>
                 </div>
-                <div className="flex gap-3 text-xs">
-                  <span className="flex items-center gap-1"><i className="size-2 rounded-full bg-red-500" /> Critical Overdue (&gt;21d)</span>
-                  <span className="flex items-center gap-1"><i className="size-2 rounded-full bg-orange-400" /> Partial Balance</span>
-                </div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[700px] border-collapse text-sm">
                   <thead>
                     <tr className="bg-slate-50 border-y border-slate-200">
-                      <th className="py-3 pl-4"><input type="checkbox" className="size-4 accent-brand" checked={filteredRows.length > 0 && filteredRows.every((row) => selectedIds.has(row.id))} onChange={() => {
-                        const allSelected = filteredRows.every((row) => selectedIds.has(row.id));
-                        setSelectedIds((current) => {
-                          const next = new Set(current);
-                          filteredRows.forEach((row) => allSelected ? next.delete(row.id) : next.add(row.id));
-                          return next;
-                        });
-                      }} /></th>
-                      {["STUDENT RECORD ↕","PARENT CONTACT","INVOICE REF","BILLED","PAID","BALANCE DUE ↓"].map(h=>(
+                      <th className="py-3 pl-4">
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-brand"
+                          checked={filteredRows.length > 0 && filteredRows.every((row) => selectedIds.has(row.id))}
+                          onChange={() => {
+                            const allSelected = filteredRows.every((row) => selectedIds.has(row.id));
+                            setSelectedIds((current) => {
+                              const next = new Set(current);
+                              filteredRows.forEach((row) => (allSelected ? next.delete(row.id) : next.add(row.id)));
+                              return next;
+                            });
+                          }}
+                        />
+                      </th>
+                      {["STUDENT RECORD", "PARENT CONTACT", "INVOICE REF", "BILLED", "PAID", "BALANCE DUE"].map((h) => (
                         <th key={h} className="py-3 pr-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredRows.map((r)=>(
-                      <tr key={r.id} onClick={()=>setSelected(r)}
-                        className={`border-t border-slate-100 cursor-pointer ${selected?.id===r.id?"bg-blue-50":r.severity==="critical"?"bg-red-50/30":"hover:bg-slate-50"}`}>
-                        <td className="py-3 pl-4" onClick={e=>e.stopPropagation()}>
-                          <input type="checkbox" className="size-4 accent-brand" checked={selectedIds.has(r.id)} onChange={()=>{ toggleSelected(r.id); setSelected(r); }} />
+                    {loading && (
+                      <tr><td colSpan={7} className="py-8 text-center text-slate-500">Loading invoices from API…</td></tr>
+                    )}
+                    {!loading && filteredRows.length === 0 && (
+                      <tr><td colSpan={7} className="py-8 text-center text-slate-500">No invoice records match the current filters.</td></tr>
+                    )}
+                    {!loading && filteredRows.map((r) => (
+                      <tr
+                        key={r.id}
+                        onClick={() => setSelected(r)}
+                        className={`border-t border-slate-100 cursor-pointer ${selected?.id === r.id ? "bg-blue-50" : r.severity === "critical" ? "bg-red-50/30" : "hover:bg-slate-50"}`}
+                      >
+                        <td className="py-3 pl-4" onClick={(e) => e.stopPropagation()}>
+                          <input type="checkbox" className="size-4 accent-brand" checked={selectedIds.has(r.id)} onChange={() => { toggleSelected(r.id); setSelected(r); }} />
                         </td>
                         <td className="py-3 pr-3">
                           <div className="flex items-center gap-2.5">
                             <span className={`grid size-9 flex-none place-items-center rounded-full text-xs font-bold ${r.cc}`}>{r.i}</span>
                             <div>
                               <p className="font-semibold">{r.name}</p>
-                              <code className="text-[11px] text-slate-500">{r.id}</code>
-                              <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${r.severity==="critical"?"bg-red-100 text-red-600":"bg-orange-100 text-orange-600"}`}>• {r.cls}</span>
+                              <code className="text-[11px] text-slate-500">{r.studentCode}</code>
+                              <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">{r.cls}</span>
                             </div>
                           </div>
                         </td>
@@ -166,21 +348,12 @@ export default function InvoiceDefaulters() {
                   </tbody>
                 </table>
               </div>
-              <div className="flex items-center justify-between border-t border-slate-100 p-3">
-                <span className="text-sm text-slate-500">Showing {filteredRows.length} matching defaulter records</span>
-                <div className="flex items-center gap-2">
-                  <select className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"><option>10 per page</option></select>
-                  <div className="flex gap-1">
-                    {["1","2","3","…","22","›"].map(p=>(
-                      <button key={p} onClick={() => toast(`Opening invoice page ${p}`)} className={`rounded-md px-2.5 py-1.5 text-xs ${p==="1"?"bg-brand text-white":"bg-slate-100"}`}>{p}</button>
-                    ))}
-                  </div>
-                </div>
+              <div className="flex items-center justify-between border-t border-slate-100 p-3 text-sm text-slate-500">
+                <span>Showing {filteredRows.length} of {rows.length} invoice records</span>
               </div>
             </section>
           </div>
 
-          {/* right panel */}
           {selected && (
             <aside className="card flex flex-col gap-4">
               <div className="flex items-center justify-between">
@@ -202,7 +375,7 @@ export default function InvoiceDefaulters() {
                       <p className="font-bold">{selected.name}</p>
                       {selected.days > 0 && <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-bold text-orange-700">{selected.days} Days Overdue</span>}
                     </div>
-                    <p className="text-xs text-slate-500">Class: {selected.cls} • Adm: {selected.id}</p>
+                    <p className="text-xs text-slate-500">Class: {selected.cls} • Adm: {selected.studentCode}</p>
                     <p className="flex items-center gap-1 text-xs text-slate-600"><UserRound size={12} /> Parent: {selected.parent}</p>
                     <p className="flex items-center gap-1 text-xs text-slate-600"><Phone size={12} /> Phone: {selected.phone}</p>
                     <p className="flex items-center gap-1 text-xs text-slate-600"><Mail size={12} /> Email: {selected.email}</p>
@@ -214,16 +387,20 @@ export default function InvoiceDefaulters() {
                     <p className="text-xl font-bold text-brand">{selected.balance}</p>
                     <div className="text-right text-xs text-slate-500"><p>Billed: {selected.billed}</p><p>Deposit: {selected.paid}</p></div>
                   </div>
-                  <p className="text-xs text-slate-400 mt-0.5">Inv #{selected.inv} (Term 1 Balance)</p>
+                  <p className="text-xs text-slate-400 mt-0.5">Inv #{selected.inv}</p>
                 </div>
               </div>
 
               <div>
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Delivery Channels</p>
                 <div className="space-y-2">
-                  {[["sms","Priority SMS Alert","("+selected.phone+")","bg-blue-500"],["portal","In-App Parent Portal Notification Push","","bg-indigo-500"],["email","Official Email Dispatch with PDF Invoice","","bg-blue-400"]].map(([k,l,s,c])=>(
+                  {[
+                    ["sms", "Priority SMS Alert", `(${selected.phone})`, "bg-blue-500"],
+                    ["portal", "In-App Parent Portal Notification Push", "", "bg-indigo-500"],
+                    ["email", "Official Email Dispatch with PDF Invoice", "", "bg-blue-400"],
+                  ].map(([k, l, s, c]) => (
                     <label key={k} className="flex cursor-pointer items-center gap-2.5 text-sm">
-                      <input type="checkbox" className="size-4 accent-brand" checked={channel[k]} onChange={()=>setChannel({...channel,[k]:!channel[k]})} />
+                      <input type="checkbox" className="size-4 accent-brand" checked={channel[k]} onChange={() => setChannel({ ...channel, [k]: !channel[k] })} />
                       <span className={`grid size-5 flex-none place-items-center rounded text-white ${c}`}><Smartphone size={11} /></span>
                       <span>{l} {s}</span>
                     </label>
@@ -233,7 +410,7 @@ export default function InvoiceDefaulters() {
 
               <div>
                 <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Standard Notice Template</p>
-                <select className="input w-full text-sm py-2" value={template} onChange={e=>setTemplate(e.target.value)}>
+                <select className="input w-full text-sm py-2" value={template} onChange={(e) => setTemplate(e.target.value)}>
                   <option>Notice 2: Final Warning Before Portal Restriction</option>
                   <option>Notice 1: Friendly Reminder</option>
                   <option>Notice 3: Exam Card Hold</option>
@@ -245,7 +422,11 @@ export default function InvoiceDefaulters() {
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Editable Message Preview</p>
                   <button className="text-xs font-semibold text-brand hover:underline" onClick={() => toast("Resetting to default...")}>Reset to Default</button>
                 </div>
-                <textarea rows={4} className="input w-full resize-none py-2 text-xs" defaultValue={`Dear ${selected.parent}, This is a formal reminder from The Mighty International School regarding the outstanding fee balance of ${selected.balance} for ${selected.name}. Kindly complete payment via…`} />
+                <textarea
+                  rows={4}
+                  className="input w-full resize-none py-2 text-xs"
+                  defaultValue={`Dear ${selected.parent}, formal reminder regarding the outstanding fee balance of ${selected.balance} for ${selected.name}.`}
+                />
               </div>
 
               <div className="flex gap-2.5">

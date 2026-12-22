@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar.tsx";
 import Topbar from "./Topbar.tsx";
+import { useAuth } from "../context/AuthContext.tsx";
 
 const SIDEBAR_STORAGE_KEY = "mightyed-sidebar-open";
 
 export default function Layout() {
   const location = useLocation();
+  const { branding, error } = useAuth();
+
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
     if (typeof window === "undefined") return true;
     try {
@@ -26,6 +29,14 @@ export default function Layout() {
       // ignore storage errors
     }
   }, [sidebarOpen]);
+
+  // Apply tenant branding CSS variables when available
+  useEffect(() => {
+    if (!branding) return;
+    const root = document.documentElement;
+    if (branding.primaryColor) root.style.setProperty("--brand-primary", branding.primaryColor);
+    if (branding.secondaryColor) root.style.setProperty("--brand-secondary", branding.secondaryColor);
+  }, [branding]);
 
   const handleToggleSidebar = useCallback(() => {
     setSidebarOpen((prev) => !prev);
@@ -70,6 +81,11 @@ export default function Layout() {
           sidebarOpen={sidebarOpen}
           onOpen={handleToggleSidebar}
         />
+        {error && (
+          <div className="mx-4 mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:mx-6">
+            Auth/API error: {error}
+          </div>
+        )}
         <main className="min-w-0 overflow-x-hidden p-4 sm:p-6">
           <Outlet />
         </main>

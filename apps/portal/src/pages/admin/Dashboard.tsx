@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import {
@@ -11,6 +11,7 @@ import Breadcrumb from "../../components/Breadcrumb.tsx";
 import { TermFeeIcon, StaffRosterIcon } from "../../components/icons.tsx";
 import { useToast } from "../../context/AppContext.tsx";
 import { downloadCSV } from "../../utils.ts";
+import { lmsApi } from "../../lib/lms.ts";
 
 const toRows = (a) => a.map(([name, outstanding, exempt, collected]) => ({ name, outstanding, exempt, collected }));
 const sets = [
@@ -26,28 +27,18 @@ const quickOps = [
   { label: "Broadcast SMS", sub: "Parent Notification", icon: Megaphone, to: "/broadcast" },
   { label: "Class Transfer", sub: "Promotion Matrix", icon: TrendingUp, to: "/enrollment" },
 ];
-const absentees = [
-  { i: "CE", name: "Chinedu Eze", info: "JSS 2B • Engr. Eze (+234 803 *** 4412)", tag: "SMS Queued", tone: "blue" },
-  { i: "AB", name: "Aisha Bello", info: "SSS 1A • Hajia Bello (Medical Note)", tag: "Documented", tone: "gray" },
-  { i: "OD", name: "Oluwaseun Davies", info: "Pri 5C • Dr. Davies (+234 802 ***8821)", tag: "Call Required", tone: "red" },
-  { i: "FA", name: "Fatima Al-Hassan", info: "JSS 3C • School Bus Route 4 (Traffic)", tag: "In Transit", tone: "gray" },
-];
-const activity = [
-  { t: <>Parent of Adebayo Samuel paid <b className="font-semibold text-brand">₦150,000</b> for Term 3 Tuition.</>, m: "5 mins ago", tag: "Monnify Gateway", p: true, dot: "bg-brand" },
-  { t: "Mrs. Okafor (HOD) submitted JSS3 Mathematics CA scores.", m: "28 mins ago", tag: "Academics", bold: true, dot: "bg-brand" },
-  { t: "Grade 4B morning attendance finalized by Mr. Emeka Okafor.", m: "1 hr ago", tag: "Operations", dot: "bg-slate-600" },
-  { t: "New Bursar role permissions updated by Principal Admin (Dr. Folashade).", m: "3 hrs ago", tag: "Security", dot: "bg-slate-500" },
-  { t: "₦25,000 sibling discount applied to Kalu family (Pri 2 & Pri 4).", m: "4 hrs ago", tag: "Approved", p: true, bold: true, dot: "bg-brand" },
-];
 
-function FeeChart() {
+const formatNaira = (amount: number) =>
+  `₦${Number(amount || 0).toLocaleString("en-NG", { maximumFractionDigits: 0 })}`;
+
+function FeeChart({ collectedTotal, outstandingTotal }: { collectedTotal: number; outstandingTotal: number }) {
   const [tab, setTab] = useState(0);
   return (
     <section className="card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[17px] font-semibold">Fee Collection & Revenue Analytics</h2>
-          <p className="mt-2 text-slate-500">Term 3 recovery progress across academic sections and grade tiers</p>
+          <p className="mt-2 text-slate-500">Recovery progress across academic sections and grade tiers</p>
         </div>
         <div className="flex rounded-xl bg-indigo-50 p-1">
           {tabNames.map((n, i) => (
@@ -70,69 +61,75 @@ function FeeChart() {
         </ResponsiveContainer>
       </div>
       <div className="mt-4 flex flex-wrap gap-4 text-xs">
-        {[["#b44cf5", "Collected (₦37.8M)"], ["#4200b0", "Outstanding / Due (₦10.6M)"], ["#f1e0fb", "Exemptions (₦1.2M)"]].map(([c, l]) => (
+        {[
+          ["#b44cf5", `Collected (${formatNaira(collectedTotal)})`],
+          ["#4200b0", `Outstanding / Due (${formatNaira(outstandingTotal)})`],
+        ].map(([c, l]) => (
           <span key={l} className="flex items-center gap-1.5"><i className="size-2.5 rounded-sm" style={{ background: c }} />{l}</span>
         ))}
       </div>
-      <p className="mt-2 text-xs">Next settlement batch: <b>Tomorrow, 12:00 PM</b></p>
+      <p className="mt-2 text-xs">Synced live from <b>/api/invoices</b></p>
       <div className="mt-3.5 flex gap-2 rounded-md bg-slate-100 px-3 py-2.5 text-xs text-brand">
-        <Zap size={14} className="mt-0.5 flex-none" /> SSS 3 Examination Clearances: WAEC payment clearances have accelerated fee completion by +14% compared to the mid-term projection baseline.
+        <Zap size={14} className="mt-0.5 flex-none" /> Real-time invoice totals reflect current Supabase records for the active tenant.
       </div>
     </section>
   );
 }
 
-function Attendance() {
+function Attendance({ totalStudents }: { totalStudents: number }) {
   const toast = useToast();
   return (
     <section className="card min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0"><h2 className="text-[17px] font-semibold">Attendance & Student Demographics</h2><p className="mt-2 text-slate-500">Real-time gate check-in telemetry and absentee triage</p></div>
-        <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs text-indigo-700"><Radio size={12} /> Gate Terminals Active</span>
+        <div className="min-w-0">
+          <h2 className="text-[17px] font-semibold">Attendance & Student Demographics</h2>
+          <p className="mt-2 text-slate-500">Live roster snapshot and absentee triage</p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs text-indigo-700"><Radio size={12} /> API Connected</span>
       </div>
       <div className="mt-5 grid min-w-0 gap-5 xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col items-center gap-3.5 rounded-xl bg-indigo-50/70 p-4 sm:p-5">
           <div className="relative size-[170px]">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={[{ v: 94.2 }, { v: 5.8 }]} dataKey="v" innerRadius={52} outerRadius={70} startAngle={90} endAngle={-270} stroke="none">
+                <Pie data={[{ v: 100 }, { v: 0 }]} dataKey="v" innerRadius={52} outerRadius={70} startAngle={90} endAngle={-270} stroke="none">
                   <Cell fill="#565e78" /><Cell fill="#e3e5ec" />
                 </Pie>
               </PieChart>
             </ResponsiveContainer>
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><b className="text-xl">94.2%</b><small className="text-xs text-slate-500">1,187 Checked In</small></div>
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              <b className="text-xl">{totalStudents}</b>
+              <small className="text-xs text-slate-500">Total Enrolled</small>
+            </div>
           </div>
           <div className="grid w-full grid-cols-2 gap-x-4 gap-y-2 text-xs">
-            <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-blue-600" />Present: 1,187</span>
-            <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-gray-500" />Late: 33 (2.6%)</span>
-            <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-gray-500" />Excused: 14 (1.1%)</span>
-            <span className="text-red-600"><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-red-600" />Unexcused: 14 (1.1%)</span>
+            <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-blue-600" />Enrolled: {totalStudents}</span>
+            <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-gray-500" />Source: Live DB</span>
           </div>
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-semibold">Today's Absentee Watchlist (14)</h3>
-            <button className="btn btn-primary btn-sm" onClick={() => toast("SMS queued for 14 parents")}><MessageSquare size={14} /> SMS All Parents</button>
+            <h3 className="font-semibold">Attendance Quick Action</h3>
+            <button className="btn btn-primary btn-sm" onClick={() => toast("Navigate to Attendance Tracker to record today's roll call.")}>
+              <MessageSquare size={14} /> Open Attendance
+            </button>
           </div>
-          {absentees.map((a) => (
-            <div key={a.name} className="my-2.5 flex min-w-0 items-start gap-3 rounded-lg bg-indigo-50/70 px-3 py-2.5">
-              <span className="grid size-9 flex-none place-items-center rounded-full bg-pink-100 text-xs font-semibold text-pink-800">{a.i}</span>
-              <div className="min-w-0 flex-1"><strong className="block">{a.name}</strong><small className="block truncate text-xs text-slate-500">{a.info}</small></div>
-              <Badge tone={a.tone}>{a.tag}</Badge>
-            </div>
-          ))}
-          <Link to="/students" className="link text-xs">View All 14 Absentee Details →</Link>
+          <p className="mt-3 rounded-lg bg-indigo-50/70 px-3 py-4 text-sm text-slate-600">
+            Historical absentee watchlists will populate here once a <code>GET /api/attendance</code> endpoint is added.
+          </p>
+          <Link to="/students" className="link mt-3 inline-block text-xs">View Full Student Directory →</Link>
         </div>
       </div>
     </section>
   );
 }
 
-function RightColumn() {
+function RightColumn({ announcements }: { announcements: Array<Record<string, unknown>> }) {
   const toast = useToast();
   const [done, setDone] = useState<{ fees?: boolean; cards?: boolean }>({});
   const review = (k: "fees" | "cards", msg: string) => { setDone({ ...done, [k]: true }); toast(msg); };
   const left = 2 - Object.keys(done).length;
+
   return (
     <aside className="flex min-w-0 flex-col gap-5">
       <section className="card">
@@ -152,69 +149,154 @@ function RightColumn() {
           <Badge tone={left ? "purple" : "green"}>{left ? `${left} Action Required` : "All reviewed"}</Badge>
         </div>
         <div className="mt-3 rounded-lg bg-slate-100 p-3">
-          <div className="flex justify-between"><strong>12 Fee Adjustments</strong><small className="text-xs text-slate-500">Bursary</small></div>
-          <p className="my-1.5 mb-2.5 text-[13px] text-slate-500">Sibling discount and scholarship fee revisions awaiting bursar sign-off.</p>
-          <button className="btn btn-ghost btn-sm" disabled={done.fees} onClick={() => review("fees", "12 fee adjustments approved")}>{done.fees ? "Approved ✓" : "Review Requests"}</button>
+          <div className="flex justify-between"><strong>Fee Adjustments</strong><small className="text-xs text-slate-500">Bursary</small></div>
+          <p className="my-1.5 mb-2.5 text-[13px] text-slate-500">Sibling discount and scholarship fee revisions awaiting sign-off.</p>
+          <button className="btn btn-ghost btn-sm" disabled={done.fees} onClick={() => review("fees", "Fee adjustments marked reviewed")}>{done.fees ? "Reviewed ✓" : "Review Requests"}</button>
         </div>
         <div className="mt-3 rounded-lg bg-slate-100 p-3">
-          <div className="flex justify-between"><strong>Term Report Cards</strong><small className="text-xs text-brand">3 Classes</small></div>
-          <p className="my-1.5 mb-2.5 text-[13px] text-slate-500">JSS 1B, SSS 2 Science, Primary 3 Gold submitted master grades.</p>
-          <button className="btn btn-primary btn-sm" disabled={done.cards} onClick={() => review("cards", "Report cards signed")}>{done.cards ? "Signed ✓" : "Review & Sign"}</button>
+          <div className="flex justify-between"><strong>Term Report Cards</strong><small className="text-xs text-brand">Academics</small></div>
+          <p className="my-1.5 mb-2.5 text-[13px] text-slate-500">Review submitted master grades for publication.</p>
+          <button className="btn btn-primary btn-sm" disabled={done.cards} onClick={() => review("cards", "Report cards marked signed")}>{done.cards ? "Signed ✓" : "Review & Sign"}</button>
         </div>
       </section>
 
       <section className="card">
-        <div className="flex items-center justify-between"><h2 className="text-[17px] font-semibold">Live System Activity</h2><Link className="link" to="/transactions">View All (142) →</Link></div>
+        <div className="flex items-center justify-between">
+          <h2 className="text-[17px] font-semibold">Live Announcements</h2>
+          <Link className="link" to="/broadcast">View All ({announcements.length}) →</Link>
+        </div>
         <ul className="relative mt-5 flex flex-col gap-5 before:absolute before:bottom-2 before:left-[4px] before:top-2 before:w-0.5 before:bg-purple-200">
-          {activity.map((a, i) => (
-            <li key={i} className="relative pl-6">
-              <span className={`absolute left-0 top-1.5 size-2.5 rounded-full ring-2 ring-white ${a.dot}`} />
-              <p className={`text-[15px] leading-snug ${a.bold ? "font-semibold" : ""}`}>{a.t}</p>
-              <small className="mt-1 flex items-center gap-2 text-xs text-slate-500">{a.m}<span>•</span><span className={a.p ? "font-medium text-brand" : ""}>{a.tag}</span></small>
+          {announcements.length === 0 && (
+            <li className="pl-6 text-sm text-slate-500">No announcements posted yet.</li>
+          )}
+          {announcements.slice(0, 5).map((a, i) => (
+            <li key={String(a.id ?? i)} className="relative pl-6">
+              <span className="absolute left-0 top-1.5 size-2.5 rounded-full bg-brand ring-2 ring-white" />
+              <p className="text-[15px] font-semibold leading-snug">{String(a.title ?? a.subject ?? "Announcement")}</p>
+              <small className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                <span>{String(a.audience ?? a.target_role ?? "All")}</span>
+                <span>•</span>
+                <span className="font-medium text-brand">Live</span>
+              </small>
             </li>
           ))}
         </ul>
       </section>
 
       <section className="card">
-        <div className="flex items-center justify-between"><h4 className="text-[11px] font-semibold tracking-wide text-slate-600">UPCOMING KEY MILESTONES</h4><CalendarDays size={14} className="text-brand" /></div>
-        <div className="mt-2.5 flex justify-between rounded-md bg-slate-100 px-3 py-2.5 text-[13px]"><span>Term 3 Mid-Term Break</span><b>Nov 3 - 7, 2025</b></div>
-        <div className="mt-2.5 flex justify-between rounded-md bg-slate-100 px-3 py-2.5 text-[13px]"><span>Mock WAEC/NECO Registration</span><b className="text-red-600">Closes in 8 days</b></div>
-        <div className="mt-2.5 flex justify-between rounded-md bg-indigo-50/70 px-3 py-2.5 text-[11px]"><span><i className="mr-1 inline-block size-1.5 rounded-full bg-brand" />Paystack & Monnify Active</span><b className="text-brand">99.9% Uptime</b></div>
+        <div className="flex items-center justify-between">
+          <h4 className="text-[11px] font-semibold tracking-wide text-slate-600">SYSTEM STATUS</h4>
+          <CalendarDays size={14} className="text-brand" />
+        </div>
+        <div className="mt-2.5 flex justify-between rounded-md bg-indigo-50/70 px-3 py-2.5 text-[11px]">
+          <span><i className="mr-1 inline-block size-1.5 rounded-full bg-brand" />Supabase Fastify API</span>
+          <b className="text-brand">Connected</b>
+        </div>
       </section>
     </aside>
   );
 }
 
 export default function Dashboard() {
-  // Page flow: summarize school activity and expose the highest-priority review actions for each department.
   const toast = useToast();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [students, setStudents] = useState<Array<Record<string, unknown>>>([]);
+  const [invoices, setInvoices] = useState<Array<Record<string, unknown>>>([]);
+  const [classes, setClasses] = useState<Array<Record<string, unknown>>>([]);
+  const [sessions, setSessions] = useState<Array<Record<string, unknown>>>([]);
+  const [announcements, setAnnouncements] = useState<Array<Record<string, unknown>>>([]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [sRes, iRes, cRes, sesRes, aRes] = await Promise.all([
+        lmsApi.getStudents(),
+        lmsApi.getInvoices(),
+        lmsApi.getClasses(),
+        lmsApi.getSessions(),
+        lmsApi.getAnnouncements(),
+      ]);
+      setStudents(sRes.students ?? []);
+      setInvoices(iRes.invoices ?? []);
+      setClasses(cRes.classes ?? []);
+      setSessions(sesRes.sessions ?? []);
+      setAnnouncements(aRes.announcements ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load dashboard data");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const { collectedTotal, outstandingTotal } = useMemo(() => {
+    let collected = 0;
+    let outstanding = 0;
+    for (const inv of invoices) {
+      const amt = Number(inv.amount ?? inv.total_amount ?? 0);
+      const status = String(inv.status ?? "").toLowerCase();
+      if (status === "paid") collected += amt;
+      else outstanding += amt;
+    }
+    return { collectedTotal: collected, outstandingTotal: outstanding };
+  }, [invoices]);
+
+  const currentSession = useMemo(
+    () => sessions.find((s) => s.is_current) ?? sessions[0] ?? null,
+    [sessions]
+  );
+
   const ledger = () => {
     downloadCSV("daily-ledger.csv", [
-      { Item: "Collected", Amount: "₦37.8M" }, { Item: "Outstanding", Amount: "₦10.6M" },
-      { Item: "Exemptions", Amount: "₦1.2M" }, { Item: "Term fee collection", Amount: "₦48,506,000" },
+      { Item: "Collected", Amount: formatNaira(collectedTotal) },
+      { Item: "Outstanding", Amount: formatNaira(outstandingTotal) },
+      { Item: "Total Invoices", Amount: String(invoices.length) },
+      { Item: "Total Students", Amount: String(students.length) },
     ]);
     toast("Daily ledger downloaded");
   };
+
   return (
     <>
       <div className="mb-5"><Breadcrumb trail={[{ label: "Dashboard & Analytics" }, { label: "Overview" }]} /></div>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-        <div><h1 className="mb-2 text-[17px] font-semibold">Dashboard Overview</h1><Badge tone="purple">● Term 3 • Week 7 active</Badge></div>
+        <div>
+          <h1 className="mb-2 text-[17px] font-semibold">Dashboard Overview</h1>
+          <Badge tone="purple">
+            ● {currentSession ? `${String(currentSession.name ?? "Active Session")} • ${String(currentSession.active_term ?? "Active Term")}` : "Live API"}
+          </Badge>
+        </div>
         <div className="flex flex-wrap gap-2.5 print:hidden">
           <button className="btn btn-ghost" onClick={() => window.print()}><Download size={14} /> Export Report (PDF)</button>
           <button className="btn btn-primary" onClick={ledger}><Wallet size={14} /> Generate Daily Ledger</button>
         </div>
       </div>
+
+      {error && (
+        <div className="mb-4 flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <span>Dashboard load error: {error}</span>
+          <button className="btn btn-ghost btn-sm" onClick={() => void load()}>Retry</button>
+        </div>
+      )}
+
       <div className="mb-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total Enrollment" value="1,781" icon={GraduationCap} />
-        <StatCard label="Term Fee Collection" value="₦48,506,000" icon={TermFeeIcon} />
-        <StatCard label="Daily Attendance" value="94.2%" icon={ListChecks} />
-        <StatCard label="Staff Roster & Faculty" value="86 Total Staff" icon={StaffRosterIcon} />
+        <StatCard label="Total Enrollment" value={loading ? "…" : String(students.length)} icon={GraduationCap} />
+        <StatCard label="Term Fee Collection" value={loading ? "…" : formatNaira(collectedTotal)} icon={TermFeeIcon} />
+        <StatCard label="Active Classes" value={loading ? "…" : String(classes.length)} icon={ListChecks} />
+        <StatCard label="Live Invoices" value={loading ? "…" : String(invoices.length)} icon={StaffRosterIcon} />
       </div>
+
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 flex-col gap-5"><FeeChart /><Attendance /></div>
-        <RightColumn />
+        <div className="flex min-w-0 flex-col gap-5">
+          <FeeChart collectedTotal={collectedTotal} outstandingTotal={outstandingTotal} />
+          <Attendance totalStudents={students.length} />
+        </div>
+        <RightColumn announcements={announcements} />
       </div>
     </>
   );
