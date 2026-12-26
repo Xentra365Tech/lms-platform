@@ -13,11 +13,21 @@ import cors from "@fastify/cors";
 //   }
 // }
 
-
+const allowedOrigins = new Set([
+  "https://lms-platform-neon.vercel.app",
+  "http://localhost:5173",
+  ...(process.env.CORS_ORIGIN?.split(",").map((o) => o.trim()).filter(Boolean) ?? []),
+]);
 
 const app = Fastify({ logger: true });
 await app.register(cors, {
-  origin: process.env.CORS_ORIGIN ?? "http://localhost:5173",
+  origin(origin, cb) {
+    if (!origin || allowedOrigins.has(origin)) {
+      cb(null, true);
+      return;
+    }
+    cb(new Error("Not allowed by CORS"), false);
+  },
   credentials: true,
 });
 app.decorateRequest("tenant", null);
