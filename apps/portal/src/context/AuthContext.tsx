@@ -10,7 +10,7 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import type { TenantConfig } from "@lms/shared";
 import { supabase } from "../lib/supabase";
-import { apiFetch, getActiveTenantId } from "../lib/api";
+import { apiFetch, getActiveTenantId, setActiveTenantId } from "../lib/api";
 
 export interface PortalUser {
   id: string;
@@ -57,8 +57,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const tenant = profile?.tenant ?? null;
 
   const tenantId = useMemo(
-    () => profile?.tenant?.tenantId ?? getActiveTenantId(),
-    [profile?.tenant?.tenantId]
+    () => profile?.tenant?.tenantId ?? profile?.user?.tenant_id ?? getActiveTenantId(),
+    [profile?.tenant?.tenantId, profile?.user?.tenant_id]
   );
 
   const hydrate = useCallback(async (activeSession: Session | null) => {
@@ -80,6 +80,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           () => null
         ),
       ]);
+
+      const resolvedTenantId = me.tenant?.tenantId ?? me.user.tenant_id;
+      if (resolvedTenantId) {
+        setActiveTenantId(resolvedTenantId);
+      }
+
       setProfile(me);
       setBranding(tenantBranding ?? me.tenant?.branding ?? null);
     } catch (err) {
@@ -132,6 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     setError(null);
     await supabase.auth.signOut();
+    setActiveTenantId(null);
     setSession(null);
     setProfile(null);
     setBranding(null);
