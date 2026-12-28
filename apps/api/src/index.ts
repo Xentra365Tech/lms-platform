@@ -34,6 +34,7 @@ app.decorateRequest("tenant", null);
 app.decorateRequest("authUser", null);
 
 app.addHook("onRequest", async (req, reply) => {
+  if (req.method === "OPTIONS") return;
   if (req.url === "/health") return;
   req.tenant = await resolveTenant(req);
   if (!req.tenant) return reply.code(404).send({ error: "Unknown tenant" });
