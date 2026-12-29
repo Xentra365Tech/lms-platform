@@ -6,12 +6,13 @@ function getTenantId(request: {
   authUser: { role: string; tenant_id: string | null } | null;
   tenant?: { tenantId?: string; id?: string } | null;
 }): string | null {
-  if (request.authUser?.role === "SUPER_ADMIN") {
-    return request.authUser.tenant_id ?? null;
-  }
-  return request.tenant?.tenantId ?? request.tenant?.id ?? request.authUser?.tenant_id ?? null;
+  return (
+    request.tenant?.tenantId ??
+    request.tenant?.id ??
+    request.authUser?.tenant_id ??
+    null
+  );
 }
-
 export async function registerLmsRoutes(app: FastifyInstance) {
   // 1. Academic Sessions
   app.get("/api/sessions", { preHandler: [requireAuth] }, async (request, reply) => {
