@@ -215,4 +215,26 @@ export async function registerLmsRoutes(app: FastifyInstance) {
     );
     return { announcements: rows };
   });
+  // 7. Super Admin: Tenants & Audit Logs
+  app.get(
+    "/api/tenants",
+    { preHandler: [requireAuth, requireRoles("SUPER_ADMIN")] },
+    async () => {
+      const { rows } = await pool.query(
+        `SELECT * FROM public.tenants ORDER BY created_at DESC`
+      );
+      return { tenants: rows };
+    }
+  );
+
+  app.get(
+    "/api/audit",
+    { preHandler: [requireAuth, requireRoles("SUPER_ADMIN")] },
+    async () => {
+      const { rows } = await pool.query(
+        `SELECT * FROM public.audit_logs ORDER BY created_at DESC LIMIT 100`
+      );
+      return { logs: rows };
+    }
+  );
 }
