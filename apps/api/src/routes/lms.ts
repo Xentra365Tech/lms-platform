@@ -13,6 +13,7 @@ function getTenantId(request: {
     null
   );
 }
+
 export async function registerLmsRoutes(app: FastifyInstance) {
   // 1. Academic Sessions
   app.get("/api/sessions", { preHandler: [requireAuth] }, async (request, reply) => {
@@ -49,7 +50,7 @@ export async function registerLmsRoutes(app: FastifyInstance) {
     }
   );
 
-  // 2. Classes & Subjects
+  // 2. Classes, Subjects & Timetables
   app.get("/api/classes", { preHandler: [requireAuth] }, async (request, reply) => {
     const tenantId = getTenantId(request);
     if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
@@ -72,7 +73,31 @@ export async function registerLmsRoutes(app: FastifyInstance) {
     return { subjects: rows };
   });
 
-  // 3. Students
+  app.get("/api/timetables", { preHandler: [requireAuth] }, async (request, reply) => {
+    const tenantId = getTenantId(request);
+    if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
+
+    const query = request.query as { class_id?: string; session_id?: string };
+    const clauses = [`tenant_id = $1`];
+    const params: unknown[] = [tenantId];
+
+    if (query.class_id) {
+      params.push(query.class_id);
+      clauses.push(`class_id = $${params.length}`);
+    }
+    if (query.session_id) {
+      params.push(query.session_id);
+      clauses.push(`session_id = $${params.length}`);
+    }
+
+    const { rows } = await pool.query(
+      `SELECT * FROM public.timetables WHERE ${clauses.join(" AND ")}`,
+      params
+    );
+    return { timetables: rows };
+  });
+
+  // 3. Students & Staff
   app.get(
     "/api/students",
     { preHandler: [requireAuth, requireRoles("SCHOOL_ADMIN", "TEACHER", "SUPER_ADMIN")] },
@@ -93,7 +118,61 @@ export async function registerLmsRoutes(app: FastifyInstance) {
     }
   );
 
-  // 4. Attendance (upsert per student + date)
+  app.get(
+    "/api/staff",
+    { preHandler: [requireAuth, requireRoles("SCHOOL_ADMIN", "SUPER_ADMIN")] },
+    async (request, reply) => {
+      const tenantId = getTenantId(request);
+      if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
+
+      const { rows } = await pool.query(
+        `SELECT sp.id, sp.user_id, sp.employee_no, sp.designation, sp.department,
+                sp.is_class_teacher, u.full_name, u.email, u.role, u.is_active
+         FROM public.staff_profiles sp
+         JOIN public.users u ON u.id = sp.user_id
+         WHERE u.tenant_id = $1
+         ORDER BY u.full_name ASC`,
+        [tenantId]
+      );
+      return { staff: rows };
+    }
+  );
+
+  // 4. Attendance (GET + upsert per student + date)
+  app.get("/api/attendance", { preHandler: [requireAuth] }, async (request, reply) => {
+    const tenantId = getTenantId(request);
+    if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
+
+    const query = request.query as {
+      class_id?: string;
+      session_id?: string;
+      attendance_date?: string;
+    };
+    const clauses = [`tenant_id = $1`];
+    const params: unknown[] = [tenantId];
+
+    if (query.class_id) {
+      params.push(query.class_id);
+      clauses.push(`class_id = $${params.length}`);
+    }
+    if (query.session_id) {
+      params.push(query.session_id);
+      clauses.push(`session_id = $${params.length}`);
+    }
+    if (query.attendance_date) {
+      params.push(query.attendance_date);
+      clauses.push(`attendance_date = $${params.length}`);
+    }
+
+    const { rows } = await pool.query(
+      `SELECT * FROM public.attendance_records
+       WHERE ${clauses.join(" AND ")}
+       ORDER BY attendance_date DESC`,
+      params
+    );
+    return { records: rows };
+  });
+
   app.post(
     "/api/attendance",
     { preHandler: [requireAuth, requireRoles("TEACHER", "SCHOOL_ADMIN")] },
@@ -138,7 +217,46 @@ export async function registerLmsRoutes(app: FastifyInstance) {
     }
   );
 
-  // 5. Grades / Assessments (upsert CA1 + CA2 + Exam)
+  // 5. Grades / Assessments (GET + upsert CA1 + CA2 + Exam)
+  app.get("/api/grades", { preHandler: [requireAuth] }, async (request, reply) => {
+    const tenantId = getTenantId(request);
+    if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
+
+    const query = request.query as {
+      class_id?: string;
+      subject_id?: string;
+      session_id?: string;
+      term?: string;
+    };
+    const clauses = [`tenant_id = $1`];
+    const params: unknown[] = [tenantId];
+
+    if (query.class_id) {
+      params.push(query.class_id);
+      clauses.push(`class_id = $${params.length}`);
+    }
+    if (query.subject_id) {
+      params.push(query.subject_id);
+      clauses.push(`subject_id = $${params.length}`);
+    }
+    if (query.session_id) {
+      params.push(query.session_id);
+      clauses.push(`session_id = $${params.length}`);
+    }
+    if (query.term) {
+      params.push(query.term);
+      clauses.push(`term = $${params.length}`);
+    }
+
+    const { rows } = await pool.query(
+      `SELECT * FROM public.assessments_and_grades
+       WHERE ${clauses.join(" AND ")}
+       ORDER BY updated_at DESC`,
+      params
+    );
+    return { grades: rows };
+  });
+
   app.post(
     "/api/grades",
     { preHandler: [requireAuth, requireRoles("TEACHER", "SCHOOL_ADMIN")] },
@@ -211,11 +329,45 @@ export async function registerLmsRoutes(app: FastifyInstance) {
     const { rows } = await pool.query(
       `SELECT * FROM public.announcements
        WHERE tenant_id IS NULL OR tenant_id = $1
-       ORDER BY published_at DESC`,
+       ORDER BY published_at DESC NULLS LAST, created_at DESC`,
       [tenantId]
     );
     return { announcements: rows };
   });
+
+  app.post(
+    "/api/announcements",
+    { preHandler: [requireAuth, requireRoles("SCHOOL_ADMIN", "SUPER_ADMIN")] },
+    async (request, reply) => {
+      const tenantId = getTenantId(request);
+      if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
+
+      const body = request.body as {
+        title: string;
+        body: string;
+        target_role?: string | null;
+        channels?: string[];
+        publish_now?: boolean;
+      };
+
+      const { rows } = await pool.query(
+        `INSERT INTO public.announcements (tenant_id, title, body, target_role, published_at, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING *`,
+        [
+          tenantId,
+          body.title,
+          body.body,
+          body.target_role ?? null,
+          body.publish_now === false ? null : new Date().toISOString(),
+          request.authUser!.id,
+        ]
+      );
+
+      return reply.code(201).send({ announcement: rows[0] });
+    }
+  );
+
   // 7. Super Admin: Tenants & Audit Logs
   app.get(
     "/api/tenants",
