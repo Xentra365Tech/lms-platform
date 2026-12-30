@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import crypto from "node:crypto";
 import { pool } from "../db/pool.js";
 import { requireAuth, requireRoles } from "../middleware/auth.js";
 
@@ -12,6 +13,13 @@ function getTenantId(request: {
     request.authUser?.tenant_id ??
     null
   );
+}
+
+function hashTempPassword(password: string): string {
+  // Placeholder until you plug in your existing argon2/bcrypt helper from auth.ts
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${derived}`;
 }
 
 export async function registerLmsRoutes(app: FastifyInstance) {
@@ -51,16 +59,25 @@ export async function registerLmsRoutes(app: FastifyInstance) {
   );
 
   // 2. Classes, Subjects & Timetables
-  app.get("/api/classes", { preHandler: [requireAuth] }, async (request, reply) => {
-    const tenantId = getTenantId(request);
-    if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
+  app.post(
+    "/api/classes",
+    { preHandler: [requireAuth, requireRoles("SCHOOL_ADMIN", "SUPER_ADMIN")] },
+    async (request, reply) => {
+      const tenantId = getTenantId(request);
+      if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
 
-    const { rows } = await pool.query(
-      `SELECT * FROM public.classes WHERE tenant_id = $1 ORDER BY name ASC`,
-      [tenantId]
-    );
-    return { classes: rows };
-  });
+      const body = request.body as { name: string; wing?: string; form_teacher_id?: string };
+      if (!body.name?.trim()) return reply.code(400).send({ error: "NAME_REQUIRED" });
+
+      const { rows } = await pool.query(
+        `INSERT INTO public.classes (tenant_id, name, wing, form_teacher_id)
+         VALUES ($1, $2, $3, $4)
+         RETURNING *`,
+        [tenantId, body.name.trim(), body.wing ?? null, body.form_teacher_id ?? null]
+      );
+      return reply.code(201).send({ class: rows[0] });
+    }
+  );
 
   app.get("/api/subjects", { preHandler: [requireAuth] }, async (request, reply) => {
     const tenantId = getTenantId(request);
@@ -72,6 +89,41 @@ export async function registerLmsRoutes(app: FastifyInstance) {
     );
     return { subjects: rows };
   });
+
+  app.post(
+    "/api/subjects",
+    { preHandler: [requireAuth, requireRoles("SCHOOL_ADMIN", "SUPER_ADMIN")] },
+    async (request, reply) => {
+      const tenantId = getTenantId(request);
+      if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
+
+      const body = request.body as {
+        code: string;
+        name: string;
+        wing?: string;
+        ca_weight?: number;
+        exam_weight?: number;
+      };
+      if (!body.code?.trim() || !body.name?.trim()) {
+        return reply.code(400).send({ error: "CODE_AND_NAME_REQUIRED" });
+      }
+
+      const { rows } = await pool.query(
+        `INSERT INTO public.subjects (tenant_id, code, name, wing, ca_weight, exam_weight)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING *`,
+        [
+          tenantId,
+          body.code.trim().toUpperCase(),
+          body.name.trim(),
+          body.wing ?? null,
+          body.ca_weight ?? 40,
+          body.exam_weight ?? 60,
+        ]
+      );
+      return reply.code(201).send({ subject: rows[0] });
+    }
+  );
 
   app.get("/api/timetables", { preHandler: [requireAuth] }, async (request, reply) => {
     const tenantId = getTenantId(request);
@@ -368,7 +420,7 @@ export async function registerLmsRoutes(app: FastifyInstance) {
     }
   );
 
-  // 7. Super Admin: Tenants & Audit Logs
+  // 7. Super Admin: Tenants, Onboarding & Audit Logs
   app.get(
     "/api/tenants",
     { preHandler: [requireAuth, requireRoles("SUPER_ADMIN")] },
@@ -377,6 +429,59 @@ export async function registerLmsRoutes(app: FastifyInstance) {
         `SELECT * FROM public.tenants ORDER BY created_at DESC`
       );
       return { tenants: rows };
+    }
+  );
+
+  app.post(
+    "/api/super-admin/schools/onboard",
+    { preHandler: [requireAuth, requireRoles("SUPER_ADMIN")] },
+    async (request, reply) => {
+      const body = request.body as {
+        name: string;
+        slug: string;
+        plan?: string;
+        admin_full_name: string;
+        admin_email: string;
+        admin_password: string;
+      };
+
+      const slug = body.slug?.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+      if (!body.name?.trim() || !slug || !body.admin_email?.trim() || !body.admin_password) {
+        return reply.code(400).send({ error: "MISSING_REQUIRED_FIELDS" });
+      }
+
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+
+        const tenantRes = await client.query(
+          `INSERT INTO public.tenants (name, slug, plan, is_active)
+           VALUES ($1, $2, $3, true)
+           RETURNING *`,
+          [body.name.trim(), slug, body.plan ?? "standard"]
+        );
+        const tenant = tenantRes.rows[0];
+
+        const adminRes = await client.query(
+          `INSERT INTO public.users (tenant_id, full_name, email, password_hash, role, is_active)
+           VALUES ($1, $2, $3, $4, 'SCHOOL_ADMIN', true)
+           RETURNING id, tenant_id, full_name, email, role, is_active`,
+          [
+            tenant.id,
+            body.admin_full_name.trim(),
+            body.admin_email.trim().toLowerCase(),
+            hashTempPassword(body.admin_password),
+          ]
+        );
+
+        await client.query("COMMIT");
+        return reply.code(201).send({ tenant, admin: adminRes.rows[0] });
+      } catch (err) {
+        await client.query("ROLLBACK");
+        throw err;
+      } finally {
+        client.release();
+      }
     }
   );
 

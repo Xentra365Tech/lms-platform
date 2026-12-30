@@ -14,20 +14,59 @@ function buildQuery(params?: Record<string, string | number | boolean | undefine
   return qs ? `?${qs}` : "";
 }
 
+export type CreateSessionInput = {
+  name: string;
+  active_term?: "Term 1" | "Term 2" | "Term 3" | string;
+  starts_on?: string;
+  ends_on?: string;
+  is_current?: boolean;
+};
+
+export type CreateClassInput = {
+  name: string;
+  wing?: "Junior" | "Senior" | string;
+  form_teacher_id?: string;
+};
+
+export type CreateSubjectInput = {
+  code: string;
+  name: string;
+  wing?: string;
+  ca_weight?: number;
+  exam_weight?: number;
+};
+
+export type OnboardSchoolInput = {
+  name: string;
+  slug: string;
+  plan?: string;
+  admin_full_name: string;
+  admin_email: string;
+  admin_password: string;
+};
+
 export const lmsApi = {
   getSessions: () => apiFetch<{ sessions: RecordRow[] }>("/api/sessions"),
-  createSession: (payload: {
-    name: string;
-    active_term?: "Term 1" | "Term 2" | "Term 3";
-    is_current?: boolean;
-  }) =>
+  createSession: (payload: CreateSessionInput) =>
     apiFetch<{ session: RecordRow }>("/api/sessions", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
 
   getClasses: () => apiFetch<{ classes: RecordRow[] }>("/api/classes"),
+  createClass: (payload: CreateClassInput) =>
+    apiFetch<{ class: RecordRow }>("/api/classes", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
   getSubjects: () => apiFetch<{ subjects: RecordRow[] }>("/api/subjects"),
+  createSubject: (payload: CreateSubjectInput) =>
+    apiFetch<{ subject: RecordRow }>("/api/subjects", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
   getStudents: () => apiFetch<{ students: RecordRow[] }>("/api/students"),
   getStaff: () => apiFetch<{ staff: RecordRow[] }>("/api/staff"),
   getTimetables: (params?: { class_id?: string; session_id?: string }) =>
@@ -65,6 +104,11 @@ export const lmsApi = {
     }),
 
   getTenants: () => apiFetch<{ tenants: RecordRow[] }>("/api/tenants"),
+  onboardSchool: (payload: OnboardSchoolInput) =>
+    apiFetch<{ tenant: RecordRow; admin: RecordRow }>("/api/super-admin/schools/onboard", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   getAuditLogs: (limit = 100) =>
     apiFetch<{ logs: RecordRow[] }>(`/api/audit${buildQuery({ limit })}`),
 };

@@ -30,10 +30,19 @@ interface SidebarGroupConfig {
 const adminGroups: SidebarGroupConfig[] = [
   { title: "Overview", icon: LayoutDashboard, items: [{ to: "/admin", label: "Dashboard" }] },
   {
+    title: "Academic Essentials",
+    icon: BookOpen,
+    items: [
+      { to: "/admin/academic-setup", label: "Sessions, Classes & Subjects" },
+      { to: "/class-allocation", label: "Class & Subject Allocation" },
+      { to: "/Teacher-management", label: "Teacher Management" },
+    ],
+  },
+  {
     title: "Student Records Management",
     icon: GraduationCap,
     items: [
-      { to: "/Students", label: "Student Directory & Roster" },
+      { to: "/students", label: "Student Directory & Roster" },
       { to: "/enrollment", label: "Enrollment & Class Promotion" },
     ],
   },
@@ -43,14 +52,6 @@ const adminGroups: SidebarGroupConfig[] = [
     items: [
       { to: "/admin/staff", label: "Staff Directory & Roles" },
       { to: "/role-access", label: "Role-Based Access Control" },
-    ],
-  },
-  {
-    title: "Teacher & Class Allocation",
-    icon: Layers,
-    items: [
-      { to: "/Teacher-management", label: "Teacher Management" },
-      { to: "/class-allocation", label: "Class & Subject Allocation" },
     ],
   },
   {
@@ -111,11 +112,7 @@ const studentGroups: SidebarGroupConfig[] = [
 ];
 
 const parentGroups: SidebarGroupConfig[] = [
-  {
-    title: "OVERVIEW",
-    icon: LayoutDashboard,
-    items: [{ to: "/parent", label: "Parent Dashboard" }],
-  },
+  { title: "OVERVIEW", icon: LayoutDashboard, items: [{ to: "/parent", label: "Parent Dashboard" }] },
   {
     title: "ACADEMIC PERFORMANCE TRACKING",
     icon: GraduationCap,
@@ -144,11 +141,7 @@ const parentGroups: SidebarGroupConfig[] = [
 ];
 
 const superAdminGroups: SidebarGroupConfig[] = [
-  {
-    title: "Platform Overview",
-    icon: LayoutDashboard,
-    items: [{ to: "/super-admin", label: "Super Admin Dashboard" }],
-  },
+  { title: "Platform Overview", icon: LayoutDashboard, items: [{ to: "/super-admin", label: "Super Admin Dashboard" }] },
   {
     title: "Tenant Management",
     icon: ShieldCheck,
@@ -424,9 +417,6 @@ export default function Sidebar({
               </span>
               Help &amp; Support Center
             </NavLink>
-            <div className="mt-2 flex justify-between rounded-lg border border-slate-200/70 bg-white/80 p-3 text-xs">
-              System Core <b className="text-indigo-700">MightyEd v3.4</b>
-            </div>
           </div>
         ) : (
           <div className="mt-auto flex flex-none justify-center pt-2">
