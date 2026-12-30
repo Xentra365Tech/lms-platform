@@ -33,7 +33,7 @@ const adminGroups: SidebarGroupConfig[] = [
     title: "Student Records Management",
     icon: GraduationCap,
     items: [
-      { to: "/students", label: "Student Directory & Roster" },
+      { to: "/Students", label: "Student Directory & Roster" },
       { to: "/enrollment", label: "Enrollment & Class Promotion" },
     ],
   },
@@ -49,7 +49,7 @@ const adminGroups: SidebarGroupConfig[] = [
     title: "Teacher & Class Allocation",
     icon: Layers,
     items: [
-      { to: "/teacher-management", label: "Teacher Management" },
+      { to: "/Teacher-management", label: "Teacher Management" },
       { to: "/class-allocation", label: "Class & Subject Allocation" },
     ],
   },
