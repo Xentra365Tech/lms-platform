@@ -15,7 +15,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ShieldCheck,
-  UserCog,
   Wallet,
 } from "lucide-react";
 import logo from "../assets/logo.png";
