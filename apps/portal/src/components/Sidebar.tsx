@@ -5,6 +5,7 @@ import {
   BookOpenCheck,
   ChevronDown,
   ClipboardCheck,
+  Globe,
   GraduationCap,
   HeartHandshake,
   Layers,
@@ -30,54 +31,60 @@ interface SidebarGroupConfig {
 const adminGroups: SidebarGroupConfig[] = [
   { title: "Overview", icon: LayoutDashboard, items: [{ to: "/admin", label: "Dashboard" }] },
   {
-    title: "Student Records Management",
+    title: "Academics",
+    icon: BookOpen,
+    items: [
+      { to: "/admin/academic-setup", label: "Sessions & Subjects" },
+      { to: "/class-allocation", label: "Class Allocations" },
+      { to: "admin/Teacher-management", label: "Teachers" },
+    ],
+  },
+  {
+    title: "Students",
     icon: GraduationCap,
     items: [
-      { to: "/students", label: "Student Directory & Roster" },
-      { to: "/enrollment", label: "Enrollment & Class Promotion" },
+      { to: "admin/students", label: "Student Directory" },
+      { to: "/enrollment", label: "Enrollment & Promotion" },
     ],
   },
   {
-    title: "Staff Management",
+    title: "Staff & Access",
     icon: UserCog,
     items: [
-      { to: "/admin/staff", label: "Staff Directory & Roles" },
-      { to: "/role-access", label: "Role-Based Access Control" },
+      { to: "/admin/staff", label: "Staff Directory" },
+      { to: "/role-access", label: "Role Permissions" },
     ],
   },
   {
-    title: "Teacher & Class Allocation",
-    icon: Layers,
-    items: [
-      { to: "/teacher-management", label: "Teacher Management" },
-      { to: "/class-allocation", label: "Class & Subject Allocation" },
-    ],
-  },
-  {
-    title: "Fee Management & Financials",
+    title: "Fees & Billing",
     icon: Wallet,
     items: [
-      { to: "/fee-management", label: "Fee Management Overview" },
-      { to: "/fee-structure", label: "Fee Structure & Billing Setup" },
-      { to: "/invoices", label: "Invoice & Defaulters Mgt." },
-      { to: "/transactions", label: "Transaction History & Gateway" },
+      { to: "/fee-management", label: "Fees Overview" },
+      { to: "/fee-structure", label: "Billing Setup" },
+      { to: "/invoices", label: "Invoices & Defaulters" },
+      { to: "/transactions", label: "Transactions" },
     ],
   },
   {
-    title: "Academic & Exam Oversight",
+    title: "Exams & Schedule",
     icon: BookOpenCheck,
     items: [
-      { to: "/timetable", label: "Class & Timetable Manager" },
-      { to: "/report-cards", label: "Exam & Report Card Generator" },
+      { to: "/timetable", label: "Timetables" },
+      { to: "/report-cards", label: "Report Cards" },
     ],
   },
   {
-    title: "Communication & Administration",
+    title: "Comms & Docs",
     icon: Megaphone,
     items: [
-      { to: "/broadcast", label: "Broadcast & Announcements" },
-      { to: "/documents", label: "Document & Certificate Builder" },
+      { to: "/broadcast", label: "Announcements" },
+      { to: "/documents", label: "Certificates & Docs" },
     ],
+  },
+  {
+    title: "Public Site",
+    icon: Globe,
+    items: [{ to: "/admin/website-content", label: "Website Content" }],
   },
 ];
 
@@ -298,8 +305,8 @@ export default function Sidebar({
   return (
     <aside
       id={navId}
-      className={`fixed inset-y-0 left-0 z-40 flex h-screen flex-col border-r border-slate-200/80 bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/70 transition-[width,box-shadow] duration-200 ease-out print:hidden ${
-        open ? "w-[268px] shadow-xl sm:w-[280px]" : "w-20 shadow-none"
+      className={`fixed inset-y-0 left-0 z-40 flex h-screen flex-col border-r border-slate-200/80 bg-white/80 backdrop-blur-xl supports-backdrop-filter:bg-white/70 transition-[width,box-shadow] duration-200 ease-out print:hidden ${
+        open ? "w-67 shadow-xl sm:w-70" : "w-20 shadow-none"
       }`}
     >
       <div className={`flex h-full flex-col ${open ? "p-4" : "px-2.5 py-4"}`}>

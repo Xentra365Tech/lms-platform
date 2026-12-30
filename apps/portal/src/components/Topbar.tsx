@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Search, Calendar, ChevronDown, Bell, Menu, Building2 } from "lucide-react";
+import { Search, Calendar, ChevronDown, Bell, Building2 } from "lucide-react";
 import profile from "../assets/profile.png";
 import { useToast } from "../context/AppContext.tsx";
 import { useAuth } from "../context/AuthContext.tsx";
@@ -17,12 +17,8 @@ const initialNotes = [
   "SMS batch to parents was delivered",
 ];
 
-interface TopbarProps {
-  sidebarOpen?: boolean;
-  onOpen?: () => void;
-}
 
-export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
+export default function Topbar() {
   const nav = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -74,20 +70,9 @@ export default function Topbar({ sidebarOpen = true, onOpen }: TopbarProps) {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/70 print:hidden"
+      className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl supports-backdrop-filter:bg-white/70 print:hidden"
     >
       <div className="flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6">
-        {!sidebarOpen && onOpen && (
-          <button
-            type="button"
-            className="icon-btn shrink-0 border border-slate-200/80 bg-white/80 hover:bg-white"
-            aria-label="Open sidebar"
-            onClick={onOpen}
-          >
-            <Menu size={20} />
-          </button>
-        )}
-
         <form
           className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200/90 bg-white/85 px-3.5 py-2 text-slate-600 sm:max-w-sm"
           onSubmit={(e) => {

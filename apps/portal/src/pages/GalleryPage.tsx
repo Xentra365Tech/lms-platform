@@ -7,101 +7,65 @@ import sportsPhoto from "../assets/school/news-sports.jpg";
 import crechePhoto from "../assets/school/division-creche.jpg";
 import roboticsPhoto from "../assets/school/news-robotics.jpg";
 import sciencePhoto from "../assets/school/division-secondary.jpg";
+import { useSiteContent } from "../context/SiteContentContext";
+import type { GalleryHighlight } from "../types/site";
 
-type GalleryPhoto = {
-  id: string;
-  album: string;
+const ALBUM_META: {
+  id: GalleryHighlight["album"];
+  category: string;
   title: string;
-  caption: string;
-  image: string;
-};
-
-const ALBUMS = [
+  fallbackImage: string;
+  imageAlt: string;
+}[] = [
   {
     id: "cultural",
     category: "Events",
     title: "Culture & Heritage",
-    image: culturalPhoto,
+    fallbackImage: culturalPhoto,
     imageAlt: "Nigerian community gathering in traditional dress",
   },
   {
     id: "sports",
     category: "Sports",
     title: "Sports & Movement",
-    image: sportsPhoto,
+    fallbackImage: sportsPhoto,
     imageAlt: "Students racing on a track",
   },
   {
     id: "early-years",
     category: "Early Years",
     title: "Creche & Nursery",
-    image: crechePhoto,
+    fallbackImage: crechePhoto,
     imageAlt: "Teacher playing with young children",
   },
   {
     id: "stem",
     category: "STEM",
     title: "Science & Robotics",
-    image: roboticsPhoto,
+    fallbackImage: roboticsPhoto,
     imageAlt: "Small robotics model",
   },
 ];
 
-const HIGHLIGHTS: GalleryPhoto[] = [
-  {
-    id: "campus-day",
-    album: "early-years",
-    title: "A School Day Begins",
-    caption: "Students walking to school.",
-    image: campusPhoto,
-  },
-  {
-    id: "track-race",
-    album: "sports",
-    title: "Track & Field",
-    caption: "A school track race.",
-    image: sportsPhoto,
-  },
-  {
-    id: "culture-dance",
-    album: "cultural",
-    title: "Culture & Heritage",
-    caption: "A Nigerian community gathering.",
-    image: culturalPhoto,
-  },
-  {
-    id: "early-learning",
-    album: "early-years",
-    title: "Learning Through Play",
-    caption: "A teacher and young learners.",
-    image: crechePhoto,
-  },
-  {
-    id: "robotics",
-    album: "stem",
-    title: "Robotics & Design",
-    caption: "A robotics model.",
-    image: roboticsPhoto,
-  },
-  {
-    id: "science",
-    album: "stem",
-    title: "Science in Practice",
-    caption: "A teacher guiding a science lesson.",
-    image: sciencePhoto,
-  },
-];
+const FALLBACK_IMAGES: Record<string, string> = {
+  cultural: culturalPhoto,
+  sports: sportsPhoto,
+  "early-years": crechePhoto,
+  stem: roboticsPhoto,
+  labs: sciencePhoto,
+};
 
 export default function GalleryPage() {
+  const { content } = useSiteContent();
   const [selectedAlbum, setSelectedAlbum] = useState("all");
-  const [lightboxPhoto, setLightboxPhoto] = useState<GalleryPhoto | null>(null);
+  const [lightboxPhoto, setLightboxPhoto] = useState<GalleryHighlight | null>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const visibleHighlights =
     selectedAlbum === "all"
-      ? HIGHLIGHTS
-      : HIGHLIGHTS.filter((photo) => photo.album === selectedAlbum);
+      ? content.galleryHighlights
+      : content.galleryHighlights.filter((photo) => photo.album === selectedAlbum);
 
   useEffect(() => {
     if (!lightboxPhoto) return;
@@ -182,8 +146,14 @@ export default function GalleryPage() {
         </div>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {ALBUMS.map((album) => {
+          {ALBUM_META.map((album) => {
             const active = selectedAlbum === album.id;
+            const albumPhotos = content.galleryHighlights.filter(
+              (p) => p.album === album.id,
+            );
+            const coverImage =
+              albumPhotos[0]?.image || album.fallbackImage;
+
             return (
               <button
                 key={album.id}
@@ -191,20 +161,29 @@ export default function GalleryPage() {
                 aria-pressed={active}
                 onClick={() => setSelectedAlbum(active ? "all" : album.id)}
                 className={`overflow-hidden rounded-xl border bg-white text-left transition hover:shadow-sm ${
-                  active
-                    ? "border-2 border-[#881337]"
-                    : "border-slate-200"
+                  active ? "border-2 border-[#881337]" : "border-slate-200"
                 }`}
               >
                 <img
-                  src={album.image}
+                  src={coverImage}
                   alt={album.imageAlt}
+                  onError={(e) => {
+                    if (e.currentTarget.src !== album.fallbackImage) {
+                      e.currentTarget.src = album.fallbackImage;
+                    }
+                  }}
                   className="aspect-4/3 w-full object-cover"
                 />
                 <div className="p-3.5">
-                  <p className="text-xs font-bold uppercase text-[#881337]">
-                    {album.category}
-                  </p>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-bold uppercase text-[#881337]">
+                      {album.category}
+                    </p>
+                    <span className="text-[11px] text-slate-400">
+                      {albumPhotos.length}{" "}
+                      {albumPhotos.length === 1 ? "Photo" : "Photos"}
+                    </span>
+                  </div>
                   <h3 className="mt-1 text-sm font-bold text-slate-900">
                     {album.title}
                   </h3>
@@ -223,24 +202,32 @@ export default function GalleryPage() {
           {selectedAlbum === "all" ? "Selected Highlights" : "Album Highlights"}
         </h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleHighlights.map((photo) => (
-            <button
-              key={photo.id}
-              type="button"
-              onClick={() => setLightboxPhoto(photo)}
-              className="group relative overflow-hidden rounded-xl border border-slate-200 bg-white text-left"
-            >
-              <img
-                src={photo.image}
-                alt={photo.title}
-                className="aspect-4/3 w-full object-cover transition duration-300 group-hover:scale-105"
-              />
-              <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-linear-to-t from-black/75 to-transparent px-3.5 pb-3.5 pt-12 text-white">
-                <span className="text-sm font-bold">{photo.title}</span>
-                <Maximize2 size={16} className="mb-0.5 flex-none" />
-              </span>
-            </button>
-          ))}
+          {visibleHighlights.map((photo) => {
+            const fallback = FALLBACK_IMAGES[photo.album] || campusPhoto;
+            return (
+              <button
+                key={photo.id}
+                type="button"
+                onClick={() => setLightboxPhoto(photo)}
+                className="group relative overflow-hidden rounded-xl border border-slate-200 bg-white text-left"
+              >
+                <img
+                  src={photo.image || fallback}
+                  alt={photo.title}
+                  onError={(e) => {
+                    if (e.currentTarget.src !== fallback) {
+                      e.currentTarget.src = fallback;
+                    }
+                  }}
+                  className="aspect-4/3 w-full object-cover transition duration-300 group-hover:scale-105"
+                />
+                <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-linear-to-t from-black/75 to-transparent px-3.5 pb-3.5 pt-12 text-white">
+                  <span className="text-sm font-bold">{photo.title}</span>
+                  <Maximize2 size={16} className="mb-0.5 flex-none" />
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -276,8 +263,19 @@ export default function GalleryPage() {
               </button>
             </div>
             <img
-              src={lightboxPhoto.image}
+              src={
+                lightboxPhoto.image ||
+                FALLBACK_IMAGES[lightboxPhoto.album] ||
+                campusPhoto
+              }
               alt={lightboxPhoto.title}
+              onError={(e) => {
+                const fallback =
+                  FALLBACK_IMAGES[lightboxPhoto.album] || campusPhoto;
+                if (e.currentTarget.src !== fallback) {
+                  e.currentTarget.src = fallback;
+                }
+              }}
               className="max-h-[70vh] w-full bg-slate-100 object-contain"
             />
             <div className="px-4 py-3 sm:px-5">
