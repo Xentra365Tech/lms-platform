@@ -1,156 +1,129 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { CheckCircle2, ChevronRight, Copy, UserPlus } from "lucide-react";
+import { CheckCircle2, Copy, UserPlus } from "lucide-react";
 import { useToast } from "../../context/AppContext.tsx";
-import { useAllocation, type AllocationTeacher } from "../../context/AllocationStore.tsx";
+import { lmsApi } from "../../lib/lms.ts";
 
-interface TeacherForm {
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+interface CreatedTeacher {
   fullName: string;
   email: string;
-  phone: string;
+  username?: string;
+  tempPassword?: string;
 }
-
-type TeacherFormField = keyof TeacherForm;
-type TeacherFormErrors = Partial<Record<TeacherFormField, string>>;
-
-const EMPTY_FORM: TeacherForm = { fullName: "", email: "", phone: "" };
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function AddTeacher() {
   const navigate = useNavigate();
   const toast = useToast();
-  const { addTeacher } = useAllocation();
-  const [searchParams] = useSearchParams();
-  const [form, setForm] = useState<TeacherForm>(EMPTY_FORM);
-  const [errors, setErrors] = useState<TeacherFormErrors>({});
-  const [registeredTeacher, setRegisteredTeacher] = useState<AllocationTeacher | null>(null);
+  const [params] = useSearchParams();
 
-  const requestedReturn = searchParams.get("returnTo");
-  const returnTo = requestedReturn === "/class-allocation" ? requestedReturn : "/teacher-management";
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [department, setDepartment] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [created, setCreated] = useState<CreatedTeacher | null>(null);
 
-  const updateField = (field: TeacherFormField) => (event: ChangeEvent<HTMLInputElement>) => {
-    setForm((current) => ({ ...current, [field]: event.target.value }));
-    setErrors((current) => ({ ...current, [field]: undefined }));
-  };
+  const returnTo = params.get("returnTo") === "/class-allocation" ? "/class-allocation" : "/teacher-management";
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const nextErrors: TeacherFormErrors = {};
-    if (!form.fullName.trim()) nextErrors.fullName = "Enter the teacher's full name.";
-    if (!form.email.trim()) nextErrors.email = "Enter an email address.";
-    else if (!EMAIL_PATTERN.test(form.email.trim())) nextErrors.email = "Enter a valid email address.";
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!fullName.trim()) return setError("Enter full name.");
+    if (!EMAIL_RE.test(email.trim())) return setError("Enter a valid email.");
 
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
-      return;
-    }
-
-    const result = addTeacher(form);
-    if ("error" in result) {
-      setErrors({ email: result.error });
-      return;
-    }
-
-    setRegisteredTeacher(result.teacher);
-    setErrors({});
-    toast("Teacher registered. Mock login generated.");
-  };
-
-  const copyLogin = async () => {
-    if (!registeredTeacher) return;
+    setSaving(true);
     try {
-      await navigator.clipboard.writeText(
-        `Username: ${registeredTeacher.username}\nTemporary password: ${registeredTeacher.password}`,
-      );
-      toast("Login details copied.");
-    } catch {
-      toast("Could not copy login details. Check clipboard permissions and try again.");
+      const api = lmsApi as typeof lmsApi & {
+        createTeacher?: (payload: Record<string, unknown>) => Promise<Record<string, unknown>>;
+      };
+      if (typeof api.createTeacher !== "function") {
+        return toast("Connect POST /api/teachers to register teachers");
+      }
+      const res = await api.createTeacher({
+        full_name: fullName.trim(),
+        email: email.trim(),
+        phone: phone.trim() || null,
+        department: department.trim() || null,
+        role: "TEACHER",
+      });
+      setCreated({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        username: String(res.username ?? ""),
+        tempPassword: String(res.temporary_password ?? ""),
+      });
+      toast("Teacher registered");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Registration failed");
+    } finally {
+      setSaving(false);
     }
-  };
-
-  const registerAnother = () => {
-    setForm(EMPTY_FORM);
-    setErrors({});
-    setRegisteredTeacher(null);
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-slate-500">
-        <Link to="/teacher-management" className="hover:text-brand">Teacher Management</Link>
-        <ChevronRight size={14} />
-        <span aria-current="page" className="font-bold text-ink">Register Teacher</span>
-      </nav>
+    <div className="mx-auto max-w-2xl space-y-5">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold">Register Teacher</h1>
+        <Link to={returnTo} className="btn btn-ghost">Back</Link>
+      </div>
 
-      <header>
-        <h1 className="text-2xl font-bold">Register Teacher</h1>
-        <p className="mt-1 text-sm text-slate-500">Create a teacher profile and generate mock login details.</p>
-      </header>
-
-      {registeredTeacher ? (
-        <section className="card border border-green-200 bg-green-50/60">
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 flex-none text-green-600" size={22} />
-            <div className="min-w-0 flex-1">
-              <h2 className="font-semibold text-green-800">Mock login generated</h2>
-              <p className="mt-1 text-sm text-slate-600">{registeredTeacher.fullName} has been registered.</p>
-              <dl className="mt-4 grid gap-3 rounded-xl bg-white p-4 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-xs font-medium text-slate-500">Username</dt>
-                  <dd className="mt-1 break-all font-mono">{registeredTeacher.username}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-slate-500">Temporary password</dt>
-                  <dd className="mt-1 font-mono">{registeredTeacher.password}</dd>
-                </div>
-              </dl>
-              <button className="btn btn-ghost mt-3" onClick={() => void copyLogin()}>
-                <Copy size={15} /> Copy login details
-              </button>
-            </div>
+      {created ? (
+        <section className="card space-y-4">
+          <div className="flex items-center gap-2 text-green-700">
+            <CheckCircle2 size={20} />
+            <h2 className="font-semibold">{created.fullName} registered</h2>
           </div>
-          <div className="mt-5 flex flex-wrap justify-end gap-2">
-            <button className="btn btn-ghost" onClick={registerAnother}>Register another</button>
-            <button className="btn btn-primary" onClick={() => navigate(returnTo)}>Back to Teacher Management</button>
+          {(created.username || created.tempPassword) && (
+            <div className="rounded-xl bg-slate-50 p-3 text-sm font-mono space-y-1">
+              {created.username && <p>Username: {created.username}</p>}
+              {created.tempPassword && <p>Temporary password: {created.tempPassword}</p>}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {(created.username || created.tempPassword) && (
+              <button
+                className="btn btn-ghost"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(`Username: ${created.username ?? ""}\nPassword: ${created.tempPassword ?? ""}`);
+                  toast("Copied");
+                }}
+              >
+                <Copy size={14} /> Copy
+              </button>
+            )}
+            <button className="btn btn-ghost" onClick={() => { setCreated(null); setFullName(""); setEmail(""); setPhone(""); setDepartment(""); }}>
+              Register another
+            </button>
+            <button className="btn btn-primary" onClick={() => navigate(returnTo)}>Done</button>
           </div>
         </section>
       ) : (
-        <form className="card space-y-4" onSubmit={handleSubmit} noValidate>
-          <label className="grid gap-1.5 text-sm font-medium">
-            Full name <span className="text-red-600">*</span>
-            <input
-              autoComplete="name"
-              className={`input h-11 ${errors.fullName ? "border-red-500" : ""}`}
-              value={form.fullName}
-              onChange={updateField("fullName")}
-              aria-invalid={Boolean(errors.fullName)}
-              aria-describedby={errors.fullName ? "teacher-name-error" : undefined}
-            />
-            {errors.fullName && <span id="teacher-name-error" className="text-xs font-normal text-red-600">{errors.fullName}</span>}
+        <form className="card space-y-4" onSubmit={(e) => void onSubmit(e)} noValidate>
+          {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
+          <label className="grid gap-1 text-sm">
+            Full name *
+            <input className="input h-11" value={fullName} onChange={(e) => setFullName(e.target.value)} />
           </label>
-
-          <label className="grid gap-1.5 text-sm font-medium">
-            Email <span className="text-red-600">*</span>
-            <input
-              autoComplete="email"
-              className={`input h-11 ${errors.email ? "border-red-500" : ""}`}
-              type="email"
-              value={form.email}
-              onChange={updateField("email")}
-              aria-invalid={Boolean(errors.email)}
-              aria-describedby={errors.email ? "teacher-email-error" : undefined}
-            />
-            {errors.email && <span id="teacher-email-error" className="text-xs font-normal text-red-600">{errors.email}</span>}
+          <label className="grid gap-1 text-sm">
+            Email *
+            <input className="input h-11" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
-
-          <label className="grid gap-1.5 text-sm font-medium">
-            Phone number
-            <input autoComplete="tel" className="input h-11" type="tel" value={form.phone} onChange={updateField("phone")} />
+          <label className="grid gap-1 text-sm">
+            Department
+            <input className="input h-11" value={department} onChange={(e) => setDepartment(e.target.value)} />
           </label>
-
-          <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
-            <button type="button" className="btn btn-ghost" onClick={() => navigate("/teacher-management")}>Cancel</button>
-            <button type="submit" className="btn btn-primary"><UserPlus size={16} /> Register Teacher</button>
+          <label className="grid gap-1 text-sm">
+            Phone
+            <input className="input h-11" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </label>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" className="btn btn-ghost" onClick={() => navigate(returnTo)}>Cancel</button>
+            <button type="submit" disabled={saving} className="btn btn-primary">
+              <UserPlus size={15} /> {saving ? "Saving…" : "Register"}
+            </button>
           </div>
         </form>
       )}

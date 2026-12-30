@@ -1,301 +1,127 @@
-import { useState, useRef, type ChangeEvent, type ChangeEventHandler, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Calendar, Info, Upload, UserPlus, UsersRound } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import Breadcrumb from "../../components/Breadcrumb.tsx";
-import { useApp } from "../../context/AppContext.tsx";
-import { CLASSES, levelOf, nextIds } from "../../data/students.ts";
+import { useToast } from "../../context/AppContext.tsx";
+import { lmsApi } from "../../lib/lms.ts";
 
-const STEPS = [
-  { n: 1, label: "Personal details" },
-  { n: 2, label: "Admission & class" },
-  { n: 3, label: "Parent / guardian" },
-  { n: 4, label: "Home address" },
-  { n: 5, label: "Supporting documents" },
-];
-
-function Section({ n, title, sub, children }: { n: number; title: string; sub: string; children: ReactNode }) {
-  return (
-    <section id={`step-${n}`} className="scroll-mt-24 rounded-2xl bg-white p-6">
-      <div className="mb-5 flex items-start gap-4">
-        <span className="grid size-8 flex-none place-items-center rounded-full bg-brand text-sm font-bold text-white">{n}</span>
-        <div>
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <p className="mt-0.5 text-sm text-slate-500">{sub}</p>
-        </div>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function FInput({ label, required, type = "text", placeholder, value, onChange }: {
-  label: string;
-  required?: boolean;
-  type?: string;
-  placeholder?: string;
-  value?: string;
-  onChange?: ChangeEventHandler<HTMLInputElement>;
-}) {
-  return (
-    <label className="grid gap-1.5">
-      <span className="text-sm font-medium">
-        {label}{required && <span className="ml-0.5 text-brand"> *</span>}
-      </span>
-      <input type={type} placeholder={placeholder} value={value} onChange={onChange}
-        className="input h-11" required={required} />
-    </label>
-  );
-}
-
-function FSelect({ label, required, placeholder, options = [], value, onChange }: {
-  label: string;
-  required?: boolean;
-  placeholder: string;
-  options?: string[];
-  value?: string;
-  onChange?: ChangeEventHandler<HTMLSelectElement>;
-}) {
-  return (
-    <label className="grid gap-1.5">
-      <span className="text-sm font-medium">
-        {label}{required && <span className="ml-0.5 text-brand"> *</span>}
-        {!required && <span className="ml-1 text-xs text-slate-400">(optional)</span>}
-      </span>
-      <select className="input h-11 text-slate-700" value={value ?? ""} onChange={onChange} required={required}>
-        <option value="" disabled>{placeholder}</option>
-        {options.map((o) => <option key={o} value={o}>{o}</option>)}
-      </select>
-    </label>
-  );
-}
-
-function UploadBox({ sub }: { sub: string }) {
-  const [fileName, setFileName] = useState<string | null>(null);
-  const ref = useRef<HTMLInputElement>(null);
-  return (
-    <div className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-5 text-center">
-      <input ref={ref} type="file" hidden onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)} />
-      <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-lg bg-white shadow-sm">
-        <Upload size={18} className="text-brand" />
-      </div>
-      <p className="text-sm">
-        <button type="button" className="font-semibold text-brand" onClick={() => ref.current?.click()}>
-          Click to upload
-        </button>{" "}or drag and drop
-      </p>
-      <p className="mt-0.5 text-xs text-slate-500">{sub}</p>
-      <p className="mt-1 text-xs text-slate-400">{fileName ?? "No file selected"}</p>
-    </div>
-  );
-}
+type Row = Record<string, unknown>;
 
 export default function Enroll() {
-  // Page flow: capture a new student's required records, validate the confirmation step, and add the student to the roster.
   const nav = useNavigate();
-  const { students, addStudents, toast } = useApp();
-  const [confirmed, setConfirmed] = useState(false);
-  type EnrollmentForm = {
-    firstName: string;
-    middleName: string;
-    lastName: string;
-    gender: string;
-    cls: string;
-    nationality: string;
-    session: string;
-    term: string;
-    arm: string;
-    parent: string;
-    phone: string;
-    email: string;
-    relationship: string;
-    state: string;
-    country: string;
-    emergency: boolean;
-  };
-  const [f, setF] = useState<EnrollmentForm>({
-    firstName: "", middleName: "", lastName: "", gender: "", cls: "",
-    nationality: "", session: "", term: "", arm: "",
-    parent: "", phone: "", email: "", relationship: "", state: "", country: "", emergency: false,
-  });
-  const set = (key: keyof EnrollmentForm) => (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const value = event.target instanceof HTMLInputElement && event.target.type === "checkbox"
-      ? event.target.checked
-      : event.target.value;
-    setF((current) => ({ ...current, [key]: value }));
-  };
+  const toast = useToast();
+  const [classes, setClasses] = useState<Row[]>([]);
+  const [sessions, setSessions] = useState<Row[]>([]);
+  const [saving, setSaving] = useState(false);
 
-  const handleEnroll = (ev) => {
-    ev.preventDefault();
-    if (!confirmed) { toast("Please confirm the information is accurate"); return; }
-    const name = [f.firstName, f.middleName, f.lastName].filter(Boolean).join(" ");
-    if (!name.trim() || !f.cls) { toast("Please fill all required fields"); return; }
-    addStudents([{
-      id: nextIds(students, 1)[0], name, cls: f.cls,
-      lvl: levelOf(f.cls), gender: f.gender || "Male", age: 11,
-      parent: f.parent || "—", phone: f.phone || "—", fee: "Paid", status: "Active",
-      nationality: f.nationality, session: f.session, term: f.term, arm: f.arm,
-      relationship: f.relationship, state: f.state, country: f.country,
-    }]);
-    toast("Student enrolled successfully!");
-    nav("/students");
+  const [firstName, setFirstName] = useState("");
+  const [middleName, setMiddleName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [dob, setDob] = useState("");
+  const [gender, setGender] = useState("");
+  const [classId, setClassId] = useState("");
+  const [sessionId, setSessionId] = useState("");
+  const [guardianName, setGuardianName] = useState("");
+  const [guardianPhone, setGuardianPhone] = useState("");
+  const [guardianEmail, setGuardianEmail] = useState("");
+  const [address, setAddress] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+
+  const loadMeta = useCallback(async () => {
+    const [cRes, sRes] = await Promise.all([
+      lmsApi.getClasses().catch(() => ({ classes: [] })),
+      lmsApi.getSessions().catch(() => ({ sessions: [] })),
+    ]);
+    setClasses(cRes.classes ?? []);
+    setSessions(sRes.sessions ?? []);
+  }, []);
+
+  useEffect(() => { void loadMeta(); }, [loadMeta]);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!confirmed) return toast("Confirm that the details are accurate");
+    const fullName = [firstName.trim(), middleName.trim(), lastName.trim()].filter(Boolean).join(" ");
+    if (!fullName || !classId) return toast("Enter student name and select a class");
+
+    setSaving(true);
+    try {
+      const api = lmsApi as typeof lmsApi & {
+        createStudent?: (payload: Record<string, unknown>) => Promise<unknown>;
+      };
+      if (typeof api.createStudent === "function") {
+        await api.createStudent({
+          full_name: fullName,
+          date_of_birth: dob || null,
+          gender: gender || null,
+          current_class_id: classId,
+          session_id: sessionId || null,
+          guardian_name: guardianName.trim() || null,
+          guardian_phone: guardianPhone.trim() || null,
+          guardian_email: guardianEmail.trim() || null,
+          address: address.trim() || null,
+        });
+        toast("Student enrolled");
+        nav("/students");
+      } else {
+        toast("Connect POST /api/students to enroll students");
+      }
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to enroll student");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <div>
-      <div className="bg-white px-6 py-4">
-        <Breadcrumb trail={[{ label: "Students", to: "/students" }, { label: "Enrollment", to: "/enrollment" }, { label: "New student" }]} />
+    <div className="mx-auto max-w-3xl space-y-5">
+      <Breadcrumb trail={[{ label: "Students", to: "/students" }, { label: "Enroll" }]} />
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold">Enroll New Student</h1>
+        <Link to="/students" className="btn btn-ghost">Cancel</Link>
       </div>
-      <div className="bg-indigo-50/70 p-6">
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold">Enroll new student</h1>
-            <p className="mt-1 text-sm text-slate-500">Create a student record and assign their class. Complete the details below to get started.</p>
-          </div>
-          <span className="text-xs text-brand">* Required fields</span>
+
+      <form className="card space-y-4" onSubmit={(e) => void submit(e)}>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <input className="input h-11" required placeholder="First name *" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+          <input className="input h-11" placeholder="Middle name" value={middleName} onChange={(e) => setMiddleName(e.target.value)} />
+          <input className="input h-11" required placeholder="Last name *" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+          <input type="date" className="input h-11" value={dob} onChange={(e) => setDob(e.target.value)} />
+          <select className="input h-11" value={gender} onChange={(e) => setGender(e.target.value)}>
+            <option value="">Gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+          </select>
+          <select className="input h-11" required value={classId} onChange={(e) => setClassId(e.target.value)}>
+            <option value="">Select class *</option>
+            {classes.map((c) => <option key={String(c.id)} value={String(c.id)}>{String(c.name)}</option>)}
+          </select>
+          <select className="input h-11" value={sessionId} onChange={(e) => setSessionId(e.target.value)}>
+            <option value="">Select session</option>
+            {sessions.map((s) => <option key={String(s.id)} value={String(s.id)}>{String(s.name)} {String(s.active_term ?? "")}</option>)}
+          </select>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-          {/* sidebar */}
-          <aside className="lg:sticky lg:top-20 lg:h-fit">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Enrollment Details</p>
-            <div className="rounded-2xl bg-white p-2">
-              {STEPS.map((s) => (
-                <a key={s.n} href={`#step-${s.n}`}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-indigo-50">
-                  <span className="grid size-6 flex-none place-items-center rounded-full bg-brand text-xs font-bold text-white">{s.n}</span>
-                  <span className="text-sm font-medium">{s.label}</span>
-                </a>
-              ))}
-            </div>
-            <div className="mt-4 rounded-2xl bg-white p-4">
-              <p className="flex items-center gap-1.5 font-semibold text-sm"><Info size={14} className="text-brand" aria-hidden="true" /> Before you begin</p>
-              <p className="mt-1.5 text-xs text-slate-500">Have the student's personal details, guardian contact information and birth certificate ready.</p>
-              <p className="mt-2 text-xs text-slate-500">Not ready to enroll? Save a draft and return to it later.</p>
-            </div>
-          </aside>
-
-          {/* form */}
-          <form onSubmit={handleEnroll} className="flex flex-col gap-5">
-            <Section n={1} title="Student personal details" sub="Enter the student's details as they appear on official documents.">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <FInput label="First name" required placeholder="Enter first name" value={f.firstName} onChange={set("firstName")} />
-                <FInput label="Middle name" placeholder="Enter middle name" value={f.middleName} onChange={set("middleName")} />
-                <FInput label="Last name" required placeholder="Enter last name" value={f.lastName} onChange={set("lastName")} />
-              </div>
-              <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                <label className="grid gap-1.5">
-                  <span className="text-sm font-medium">Date of birth <span className="text-brand">*</span></span>
-                  <div className="relative">
-                    <input type="date" className="input h-11 w-full" required />
-                    <Calendar size={15} className="pointer-events-none absolute right-3 top-3.5 text-slate-400" />
-                  </div>
-                </label>
-                <FSelect label="Gender" required placeholder="Select gender" options={["Male", "Female"]} value={f.gender} onChange={set("gender")} />
-                <FSelect label="Nationality" required placeholder="Select nationality" options={["Nigerian", "Ghanaian", "British", "American", "Other"]} value={f.nationality} onChange={set("nationality")} />
-              </div>
-            </Section>
-
-            <Section n={2} title="Admission & class placement" sub="Choose the academic session and the student's starting class.">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <FSelect label="Academic session" required placeholder="Select session" options={["2026/2027", "2025/2026"]} value={f.session} onChange={set("session")} />
-                <FSelect label="Entry term" required placeholder="Select term" options={["Term 1", "Term 2", "Term 3"]} value={f.term} onChange={set("term")} />
-                <label className="grid gap-1.5">
-                  <span className="text-sm font-medium">Admission date <span className="text-brand">*</span></span>
-                  <div className="relative">
-                    <input type="date" className="input h-11 w-full" required />
-                    <Calendar size={15} className="pointer-events-none absolute right-3 top-3.5 text-slate-400" />
-                  </div>
-                </label>
-              </div>
-              <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                <FSelect label="Class / grade" required placeholder="Select class" options={CLASSES} value={f.cls} onChange={set("cls")} />
-                <FSelect label="Class arm" placeholder="Select arm" options={["A", "B", "C", "Gold", "Diamond", "Silver"]} value={f.arm} onChange={set("arm")} />
-                <FInput label="Previous school" placeholder="Enter previous school" />
-              </div>
-              <p className="mt-3 text-xs text-slate-400">An admission number will be generated automatically when the student is enrolled.</p>
-            </Section>
-
-            <Section n={3} title="Parent / guardian contact" sub="Add the primary contact for school communications and billing.">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FInput label="Full name" required placeholder="Enter parent or guardian's full name" value={f.parent} onChange={set("parent")} />
-                <FSelect label="Relationship to student" required placeholder="Select relationship"
-                  options={["Father", "Mother", "Guardian", "Sibling", "Other"]}
-                  value={f.relationship} onChange={set("relationship")} />
-              </div>
-              <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                <FInput label="Phone number" required type="tel" placeholder="e.g. +234 800 000 0000" value={f.phone} onChange={set("phone")} />
-                <FInput label="Email address" required type="email" placeholder="name@example.com" value={f.email} onChange={set("email")} />
-                <FInput label="Alternate phone" type="tel" placeholder="Enter alternate phone number" />
-              </div>
-              <div className="mt-4 flex items-center justify-between">
-                <label className="flex cursor-pointer items-center gap-2 text-sm">
-                  <input type="checkbox" className="size-4 accent-brand" checked={f.emergency} onChange={set("emergency")} />
-                  Also use as the emergency contact
-                </label>
-                <button type="button" className="link flex items-center gap-1 text-sm" onClick={() => toast("Additional guardian fields can be added after the primary contact is saved")}><UsersRound size={14} /> Add another guardian</button>
-              </div>
-            </Section>
-
-            <Section n={4} title="Home address" sub="Provide the student's current residential address.">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FInput label="Street address" required placeholder="House number and street name" />
-                <FInput label="Apartment / unit" placeholder="Apartment, suite or unit" />
-              </div>
-              <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                <FInput label="City / town" required placeholder="Enter city or town" />
-                <FSelect label="State / province" required placeholder="Select state or province"
-                  options={["Lagos", "Abuja", "Kano", "Rivers", "Ogun", "Kwara", "Other"]} value={f.state} onChange={set("state")} />
-                <FInput label="Postal code" placeholder="Enter postal code" />
-              </div>
-              <div className="mt-4">
-                <FSelect label="Country" required placeholder="Select country"
-                  options={["Nigeria", "Ghana", "United Kingdom", "United States", "Other"]} value={f.country} onChange={set("country")} />
-              </div>
-            </Section>
-
-            <Section n={5} title="Supporting documents" sub="Upload clear, readable copies. PDF, JPG or PNG. Maximum 5 MB per file.">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div>
-                  <p className="mb-2 text-sm font-medium">Birth certificate <span className="text-brand">*</span></p>
-                  <UploadBox sub="Proof of birth and student identity" />
-                </div>
-                <div>
-                  <p className="mb-2 text-sm font-medium">Previous school report <span className="text-xs font-normal text-slate-400">(optional)</span></p>
-                  <UploadBox sub="Most recent academic report" />
-                </div>
-                <div>
-                  <p className="mb-2 text-sm font-medium">Student photograph <span className="text-xs font-normal text-slate-400">(optional)</span></p>
-                  <UploadBox sub="Recent passport-style photograph" />
-                </div>
-              </div>
-              <button type="button" className="mt-4 flex items-center gap-2 text-sm text-slate-600 hover:text-brand" onClick={() => toast("Additional document upload ready")}>
-                <Upload size={15} /> Add another document <span className="text-xs text-slate-400">(optional)</span>
-              </button>
-            </Section>
-
-            {/* confirm */}
-            <div className="rounded-2xl bg-white p-5">
-              <label className="flex cursor-pointer items-start gap-3">
-                <input type="checkbox" className="mt-0.5 size-4 flex-none accent-brand" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-                <div>
-                  <span className="text-sm font-medium">I confirm the information provided is accurate and complete. <span className="text-brand">*</span></span>
-                  <p className="mt-0.5 text-xs text-slate-500">Enrolling creates an active student record in the selected academic session and class.</p>
-                </div>
-              </label>
-            </div>
-
-            {/* sticky footer */}
-            <div className="sticky bottom-0 flex items-center justify-between border-t border-slate-200 bg-white/95 px-5 py-4 backdrop-blur-sm">
-              <Link to="/students" className="btn btn-ghost">Cancel</Link>
-              <div className="flex gap-2.5">
-                <button type="button" className="btn btn-ghost" onClick={() => toast("Draft saved")}>Save as draft</button>
-                <button type="submit" className="btn btn-primary"><UserPlus size={15} /> Enroll New Student</button>
-              </div>
-            </div>
-            <p className="pb-4 text-center text-xs text-slate-400">Student information is accessible only to authorized school staff.</p>
-          </form>
+        <div className="grid gap-3 sm:grid-cols-3 border-t pt-4">
+          <input className="input h-11" placeholder="Guardian full name" value={guardianName} onChange={(e) => setGuardianName(e.target.value)} />
+          <input className="input h-11" type="tel" placeholder="Guardian phone" value={guardianPhone} onChange={(e) => setGuardianPhone(e.target.value)} />
+          <input className="input h-11" type="email" placeholder="Guardian email" value={guardianEmail} onChange={(e) => setGuardianEmail(e.target.value)} />
         </div>
-      </div>
+
+        <input className="input h-11 w-full" placeholder="Home address" value={address} onChange={(e) => setAddress(e.target.value)} />
+
+        <label className="flex items-center gap-2 text-xs text-slate-600">
+          <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+          I confirm the information provided is accurate.
+        </label>
+
+        <div className="flex justify-end gap-2">
+          <Link to="/students" className="btn btn-ghost">Cancel</Link>
+          <button type="submit" disabled={saving} className="btn btn-primary">
+            <UserPlus size={15} /> {saving ? "Enrolling…" : "Enroll Student"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

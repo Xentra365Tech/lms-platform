@@ -1,266 +1,259 @@
-import { useState, useMemo } from "react";
-import { Download, UserPlus, Search, ChevronDown, Pencil, MoreVertical, Users, Zap, Calendar, Shield, BookOpen } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Download, MoreVertical, Pencil, RefreshCw, Search, UserPlus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import Breadcrumb from "../../components/Breadcrumb.tsx";
-import { useToast } from "../../context/AppContext.tsx";
-import { downloadCSV } from "../../utils.ts";
-import { staffList, ROLE_BADGE } from "../../data/staff.ts";
-import StaffDrawer from "../../components/StaffDrawer.tsx";
 import Avatar from "../../components/Avatar.tsx";
+import Breadcrumb from "../../components/Breadcrumb.tsx";
+import StaffDrawer from "../../components/StaffDrawer.tsx";
+import { useToast } from "../../context/AppContext.tsx";
+import { ROLE_BADGE, type StaffMember } from "../../data/staff.ts";
+import { lmsApi } from "../../lib/lms.ts";
+import { downloadCSV } from "../../utils.ts";
 
-function StatCard({ label, value, sub, badge, badgeColor, icon: Icon }) {
-  return (
-    <div className="card">
-      <div className="mb-3 flex justify-between text-slate-600">
-        <span className="text-sm">{label}</span>
-        <Icon size={20} className="text-brand" />
-      </div>
-      <div className="mb-2 text-3xl font-medium leading-none">{value}</div>
-      <div className="flex flex-wrap items-center gap-2">
-        <small className="text-xs text-slate-500">{sub}</small>
-        {badge && <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${badgeColor}`}>{badge}</span>}
-      </div>
-    </div>
-  );
-}
+function normalizeStaff(raw: Record<string, unknown>, idx: number): StaffMember {
+  const role = String(raw.designation ?? raw.role ?? "");
+  const isActive = raw.is_active !== false && String(raw.status ?? "").toLowerCase() !== "inactive";
+  const dept = String(raw.department ?? "");
+  const roleUpper = role.toUpperCase();
+  const roleTone = roleUpper.includes("ADMIN") ? "admin" : roleUpper.includes("HOD") ? "hod" : "teacher";
 
-function RoleBadge({ tone, children }) {
-  return (
-    <span className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold ${ROLE_BADGE[tone] ?? "bg-gray-100 text-gray-700"}`}>
-      {children}
-    </span>
-  );
-}
-
-function PortalBadge({ portal }) {
-  if (portal === "Active 2FA") return (
-    <span className="flex items-center gap-1 text-xs font-medium text-green-600">
-      <span className="size-2 rounded-full bg-green-500" /> Active 2FA
-    </span>
-  );
-  if (portal === "Bursar Level Access") return <span className="text-xs font-semibold text-blue-600">{portal}</span>;
-  if (portal === "Super Admin Access") return <span className="text-xs font-bold text-gray-900">{portal}</span>;
-  return <span className="text-xs text-slate-500">{portal}</span>;
-}
-
-function StatusChip({ status }) {
-  const isLeave = status.startsWith("Leave");
-  return (
-    <span className={`flex items-center gap-1.5 text-sm ${isLeave ? "text-orange-600" : "text-ink"}`}>
-      <i className={`size-2 rounded-full ${isLeave ? "bg-orange-400" : "bg-green-500"}`} />
-      {status}
-    </span>
-  );
-}
-
-function FFilter({ value, onChange, options }) {
-  return (
-    <label className="relative flex items-center rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-      <select className="appearance-none bg-transparent pr-5 text-sm text-slate-700 outline-none"
-        value={value} onChange={(e) => onChange(e.target.value)}>
-        {options.map((o) => <option key={o}>{o}</option>)}
-      </select>
-      <ChevronDown size={13} className="pointer-events-none absolute right-2.5 text-slate-400" />
-    </label>
-  );
+  return {
+    id: String(raw.employee_no ?? raw.id ?? idx),
+    name: String(raw.full_name ?? raw.name ?? ""),
+    email: String(raw.email ?? ""),
+    role,
+    roleTone,
+    category: String(raw.category ?? (/teacher|hod|academic|science|humanities|ict/i.test(`${role} ${dept}`) ? "Academic" : "Admin")),
+    dept,
+    subjects: String(raw.subjects ?? ""),
+    arm: String(raw.arm ?? ""),
+    portal: String(raw.portal ?? ""),
+    status: String(raw.status ?? (isActive ? "Active" : "Inactive")),
+  } as StaffMember;
 }
 
 export default function Staff() {
-  // Page flow: filter the staff roster, open a staff assignment drawer, and manage teaching or access actions.
   const nav = useNavigate();
   const toast = useToast();
+
+  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
   const [q, setQ] = useState("");
-  const [category, setCategory] = useState("Academic/Teaching");
-  const [dept, setDept] = useState("All Departments");
-  const [roleFilter, setRoleFilter] = useState("All Roles");
-  const [statusFilter, setStatusFilter] = useState("Status: Active");
-  const [drawer, setDrawer] = useState(null);
+  const [category, setCategory] = useState("");
+  const [dept, setDept] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [drawer, setDrawer] = useState<StaffMember | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
-  const [selected, setSelected] = useState(new Set());
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const menuRef = useRef<HTMLDivElement>(null);
 
-  const rows = useMemo(() => staffList.filter((s) =>
-    (s.name + s.id + s.email).toLowerCase().includes(q.toLowerCase()) &&
-    (category === "All" || s.category === category) &&
-    (dept === "All Departments" || s.dept.includes(dept.replace(" Department", ""))) &&
-    (roleFilter === "All Roles" || s.role.includes(roleFilter)) &&
-    (statusFilter === "All" || (statusFilter === "Status: Active" ? s.status === "Active" : s.status.includes("Leave")))
-  ), [q, category, dept, roleFilter, statusFilter]);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await lmsApi.getStaff();
+      setStaff((res.staff ?? []).map((r, i) => normalizeStaff(r, i)));
+    } catch (err) {
+      setStaff([]);
+      setError(err instanceof Error ? err.message : "Failed to load staff");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const openDrawer = (s) => {
-    setDrawer(s);
-    setSelected(new Set([s.id]));
-  };
+  useEffect(() => { void load(); }, [load]);
 
-  const closeDrawer = () => {
-    setDrawer(null);
-    setSelected(new Set());
-  };
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target instanceof Node) || !menuRef.current?.contains(e.target)) setMenu(null);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, []);
 
-  const toggleRow = (s) => {
-    if (selected.has(s.id)) { closeDrawer(); }
-    else { openDrawer(s); }
+  const options = useMemo(() => {
+    const uniq = (vals: string[]) => Array.from(new Set(vals.filter(Boolean))).sort();
+    return {
+      categories: uniq(staff.map((s) => s.category)),
+      depts: uniq(staff.map((s) => s.dept)),
+      roles: uniq(staff.map((s) => s.role)),
+      statuses: uniq(staff.map((s) => s.status)),
+    };
+  }, [staff]);
+
+  const rows = useMemo(
+    () =>
+      staff.filter((s) => {
+        if (q && !`${s.name} ${s.id} ${s.email}`.toLowerCase().includes(q.toLowerCase())) return false;
+        if (category && s.category !== category) return false;
+        if (dept && s.dept !== dept) return false;
+        if (roleFilter && s.role !== roleFilter) return false;
+        if (statusFilter && s.status !== statusFilter) return false;
+        return true;
+      }),
+    [staff, q, category, dept, roleFilter, statusFilter]
+  );
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paged = rows.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  const toggleRow = (s: StaffMember) => {
+    if (selected.has(s.id)) {
+      setDrawer(null);
+      setSelected(new Set());
+    } else {
+      setDrawer(s);
+      setSelected(new Set([s.id]));
+    }
   };
 
   return (
-    <>
-      {menu && <div className="fixed inset-0 z-10" onClick={() => setMenu(null)} />}
-      <div className="-m-4 sm:-m-6">
-        <div className="bg-white px-6 py-4">
-          <Breadcrumb trail={[{ label: "Staff Management" }, { label: "Staff Directory & Roles" }]} />
+    <div className="space-y-4">
+      <Breadcrumb trail={[{ label: "Staff" }]} />
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-bold">Staff</h1>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn btn-ghost" onClick={() => void load()}><RefreshCw size={14} /> Refresh</button>
+          <button
+            className="btn btn-ghost"
+            onClick={() => downloadCSV("staff.csv", rows.map((s) => ({ id: s.id, name: s.name, role: s.role, dept: s.dept, email: s.email, status: s.status })))}
+          >
+            <Download size={14} /> Export
+          </button>
+          <button className="btn btn-primary" onClick={() => nav("/add-staff")}><UserPlus size={14} /> Add Staff</button>
+        </div>
+      </div>
+
+      {error && <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="card"><p className="text-xs text-slate-500">Total</p><p className="text-xl font-bold">{loading ? "…" : staff.length}</p></div>
+        <div className="card"><p className="text-xs text-slate-500">Active</p><p className="text-xl font-bold text-green-600">{loading ? "…" : staff.filter((s) => s.status.toLowerCase() === "active").length}</p></div>
+        <div className="card"><p className="text-xs text-slate-500">Filtered</p><p className="text-xl font-bold text-brand">{loading ? "…" : rows.length}</p></div>
+      </div>
+
+      <div className="card flex flex-wrap gap-3">
+        <label className="flex min-w-52 flex-1 items-center gap-2 rounded-lg border px-3 py-2">
+          <Search size={14} className="text-slate-400" />
+          <input className="flex-1 bg-transparent text-sm outline-none" placeholder="Search name, ID, email…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
+        </label>
+        <select className="input" value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }}>
+          <option value="">All categories</option>
+          {options.categories.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+        <select className="input" value={dept} onChange={(e) => { setDept(e.target.value); setPage(1); }}>
+          <option value="">All departments</option>
+          {options.depts.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+        <select className="input" value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}>
+          <option value="">All roles</option>
+          {options.roles.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+        <select className="input" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+          <option value="">All statuses</option>
+          {options.statuses.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+      </div>
+
+      <div className="card overflow-hidden p-0">
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="bg-slate-50 text-left text-[11px] uppercase text-slate-500">
+                <th className="p-3">
+                  <input
+                    type="checkbox"
+                    checked={rows.length > 0 && selected.size === rows.length}
+                    onChange={() => setSelected(selected.size === rows.length ? new Set() : new Set(rows.map((s) => s.id)))}
+                  />
+                </th>
+                <th className="p-3">Staff</th>
+                <th className="p-3">Role / Dept</th>
+                <th className="p-3">Allocation</th>
+                <th className="p-3">Email</th>
+                <th className="p-3">Status</th>
+                <th className="p-3" />
+              </tr>
+            </thead>
+            <tbody>
+              {loading && <tr><td colSpan={7} className="p-6 text-center text-slate-500">Loading…</td></tr>}
+              {!loading && !paged.length && <tr><td colSpan={7} className="p-6 text-center text-slate-500">No staff records found.</td></tr>}
+              {!loading && paged.map((s) => (
+                <tr
+                  key={s.id}
+                  onClick={() => toggleRow(s)}
+                  className={`cursor-pointer border-t hover:bg-slate-50 ${selected.has(s.id) ? "bg-indigo-50/70" : ""}`}
+                >
+                  <td className="p-3" onClick={(e) => e.stopPropagation()}>
+                    <input type="checkbox" checked={selected.has(s.id)} onChange={() => toggleRow(s)} />
+                  </td>
+                  <td className="p-3">
+                    <div className="flex items-center gap-2.5">
+                      <Avatar student={s} size={34} selected={selected.has(s.id)} />
+                      <div>
+                        <p className="font-medium">{s.name || "—"}</p>
+                        <code className="text-xs text-slate-400">{s.id}</code>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="p-3">
+                    {s.role && (
+                      <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${ROLE_BADGE[s.roleTone] ?? "bg-slate-100 text-slate-700"}`}>
+                        {s.role}
+                      </span>
+                    )}
+                    {s.dept && <p className="mt-1 text-xs text-slate-500">{s.dept}</p>}
+                  </td>
+                  <td className="p-3 text-xs">
+                    <p>{s.subjects || "—"}</p>
+                    {s.arm && <p className="text-slate-400">{s.arm}</p>}
+                  </td>
+                  <td className="p-3 text-xs">{s.email || "—"}</td>
+                  <td className="p-3 text-xs">{s.status || "—"}</td>
+                  <td className="p-3" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex justify-end gap-1">
+                      <button className="icon-btn" onClick={() => toast("Connect PATCH /api/staff/:id")}><Pencil size={14} /></button>
+                      <div ref={menu === s.id ? menuRef : null} className="relative">
+                        <button className="icon-btn" onClick={() => setMenu(menu === s.id ? null : s.id)}><MoreVertical size={14} /></button>
+                        {menu === s.id && (
+                          <div className="pop min-w-36 text-ink">
+                            <button className="pop-item" onClick={() => { setMenu(null); setDrawer(s); setSelected(new Set([s.id])); }}>View</button>
+                            <button className="pop-item text-red-600" onClick={() => { setMenu(null); toast("Connect PATCH /api/staff/:id/status"); }}>Deactivate</button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
-        <div className="min-h-screen bg-indigo-50/70 p-6">
-          {/* page header */}
-          <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h1 className="text-xl font-bold">Staff Directory & Roles</h1>
-              <p className="mt-1 max-w-xl text-sm text-slate-500">
-                Manage academic and non-academic staff profiles, class/subject assignments, employment status, and access roles.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2.5">
-              <button className="btn btn-ghost" onClick={() => toast("Opening bulk subject assignment...")}>
-                <BookOpen size={15} /> Assign Bulk Subjects
-              </button>
-              <button className="btn btn-ghost" onClick={() => {
-                downloadCSV("staff-roster.csv", staffList.map((s) => ({ ID: s.id, Name: s.name, Role: s.role, Department: s.dept, Email: s.email, Status: s.status })));
-                toast("Staff roster exported");
-              }}>
-                <Download size={15} /> Export Staff Roster
-              </button>
-              <button className="btn btn-primary" onClick={() => nav("/add-staff")}>
-                <UserPlus size={15} /> Add New Staff
-              </button>
-            </div>
-          </div>
-
-          {/* stat cards */}
-          <div className="mb-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Total Headcount" value="86 Total Staff" sub="64 Academic / 22 Admin" badge="+4 new session" badgeColor="bg-green-100 text-green-700" icon={Users} />
-            <StatCard label="Instructional Coverage" value="58 Assigned" sub="36 Senior / 22 Junior Sec" badge="100% Covered" badgeColor="bg-green-100 text-green-700" icon={Zap} />
-            <StatCard label="Leave & Sabbatical" value="3 On Leave" sub="2 Medical / 1 Maternity" badge="Relief Assigned" badgeColor="bg-blue-100 text-blue-700" icon={Calendar} />
-            <StatCard label="LMS Access & 2FA" value="84 Active" sub="2 Pending Activation" badge="98% 2FA Active" badgeColor="bg-purple-100 text-purple-700" icon={Shield} />
-          </div>
-
-          {/* search + filters */}
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <label className="flex flex-1 min-w-56 items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-slate-500">
-              <Search size={16} />
-              <input className="flex-1 bg-transparent text-sm text-ink outline-none" placeholder="Search by"
-                value={q} onChange={(e) => setQ(e.target.value)} />
-            </label>
-            <FFilter value={category} onChange={setCategory} options={["Academic/Teaching", "Admin", "All"]} />
-            <FFilter value={dept} onChange={setDept} options={["All Departments", "Humanities", "Sciences", "Bursary", "ICT Services", "Primary Section"]} />
-            <FFilter value={roleFilter} onChange={setRoleFilter} options={["All Roles", "Form Teacher", "HOD", "Subject Teacher", "Admin"]} />
-            <FFilter value={statusFilter} onChange={setStatusFilter} options={["Status: Active", "All", "On Leave"]} />
-          </div>
-
-          {/* staff table */}
-          <div>
-            <div className="min-w-0 flex-1 overflow-hidden rounded-2xl bg-white">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[800px] border-collapse text-sm">
-                  <thead>
-                    <tr className="bg-indigo-50/80">
-                      <th className="py-3.5 pl-4">
-                        <input type="checkbox" className="size-4 accent-brand"
-                          checked={selected.size === rows.length && rows.length > 0}
-                          onChange={() => setSelected(selected.size === rows.length ? new Set() : new Set(rows.map((staff) => staff.id)))} />
-                      </th>
-                      {["STAFF MEMBER", "ROLE & COHORT", "SUBJECTS/ARMS", "CONTACT & PORTAL", "STATUS", "ACTIONS"].map((h) => (
-                        <th key={h} className="py-3.5 pr-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((s) => (
-                      <tr key={s.id} onClick={() => toggleRow(s)}
-                        className={`cursor-pointer border-t border-slate-100 ${selected.has(s.id) ? "bg-blue-50" : "hover:bg-slate-50"}`}>
-                        <td className="py-3.5 pl-4" onClick={(e) => e.stopPropagation()}>
-                          <input type="checkbox" className="size-4 accent-brand"
-                            checked={selected.has(s.id)}
-                            onChange={() => toggleRow(s)} />
-                        </td>
-                        <td className="py-3.5 pr-3">
-                          <div className="flex items-center gap-2.5">
-                            <Avatar student={s} size={36} selected={selected.has(s.id)} />
-                            <div>
-                              <p className={`font-semibold ${selected.has(s.id) ? "text-brand" : ""}`}>{s.name}</p>
-                              <code className="text-[11px] text-slate-500">{s.id}</code>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-3.5 pr-3">
-                          <RoleBadge tone={s.roleTone}>{s.role}</RoleBadge>
-                          <p className="mt-1 text-xs text-slate-500">{s.dept}</p>
-                        </td>
-                        <td className="py-3.5 pr-3">
-                          <p className="text-sm">{s.subjects}</p>
-                          <p className="text-xs text-slate-500">{s.arm}</p>
-                        </td>
-                        <td className="py-3.5 pr-3">
-                          <p className="text-sm text-slate-700">{s.email}</p>
-                          <PortalBadge portal={s.portal} />
-                        </td>
-                        <td className="py-3.5 pr-3">
-                          <StatusChip status={s.status} />
-                        </td>
-                        <td className="py-3.5">
-                          <div className="flex items-center justify-end gap-1 pr-3 text-slate-500"
-                            onClick={(e) => e.stopPropagation()}>
-                            <button className="icon-btn" onClick={() => toast(`Editing ${s.name}`)}>
-                              <Pencil size={14} />
-                            </button>
-                            <div className="relative">
-                              <button className="icon-btn" onClick={() => setMenu(menu === s.id ? null : s.id)}>
-                                <MoreVertical size={14} />
-                              </button>
-                              {menu === s.id && (
-                                <div className="pop min-w-44 text-ink">
-                                  <button className="pop-item" onClick={() => { setMenu(null); openDrawer(s); }}>View allocation</button>
-                                  <button className="pop-item" onClick={() => { setMenu(null); toast("Opening full dossier..."); }}>Full staff dossier</button>
-                                  <button className="pop-item text-red-600" onClick={() => { setMenu(null); if (window.confirm(`Mark ${s.name} inactive?`)) toast("Marked inactive"); }}>Mark inactive</button>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* pagination */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 p-4">
-                <span className="text-sm text-slate-500">Showing 1–{rows.length} of 1,248 students</span>
-                <div className="flex items-center gap-2">
-                  <select className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm">
-                    <option>10 per page</option><option>25 per page</option>
-                  </select>
-                  <div className="flex gap-1.5">
-                    {["Previous", "1", "2", "3", "...", "125", "Next"].map((p) => (
-                      <button key={p} className={`rounded-md px-3 py-1.5 text-sm ${p === "1" ? "bg-brand text-white" : "bg-slate-100 hover:bg-slate-200"}`}
-                        onClick={() => toast(`Page ${p}`)}>
-                        {p}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
+        <div className="flex items-center justify-between border-t p-3 text-xs text-slate-500">
+          <span>{rows.length} staff</span>
+          <div className="flex items-center gap-2">
+            <select className="rounded border px-2 py-1" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}>
+              {[10, 25, 50].map((n) => <option key={n} value={n}>{n}/page</option>)}
+            </select>
+            <button className="btn btn-ghost" disabled={safePage <= 1} onClick={() => setPage((p) => p - 1)}>Prev</button>
+            <button className="btn btn-ghost" disabled={safePage >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</button>
           </div>
         </div>
       </div>
 
-      {/* drawer overlay */}
       {drawer && (
         <>
-          <div className="fixed inset-x-0 bottom-0 top-36 z-30" onClick={closeDrawer} />
-          <StaffDrawer staff={drawer} onClose={closeDrawer} />
+          <div className="fixed inset-0 z-30" onClick={() => { setDrawer(null); setSelected(new Set()); }} />
+          <StaffDrawer staff={drawer} onClose={() => { setDrawer(null); setSelected(new Set()); }} />
         </>
       )}
-    </>
+    </div>
   );
 }

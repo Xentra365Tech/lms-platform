@@ -4,30 +4,46 @@ import { Search, Calendar, ChevronDown, Bell, Building2 } from "lucide-react";
 import profile from "../assets/profile.png";
 import { useToast } from "../context/AppContext.tsx";
 import { useAuth } from "../context/AuthContext.tsx";
-
-const sessions = [
-  "2026/2027 Academic Session - Term 3",
-  "2026/2027 Academic Session - Term 2",
-  "2026/2027 Academic Session - Term 1",
-  "2025/2026 Academic Session - Term 3",
-];
-const initialNotes = [
-  "Mock WAEC/NECO registration closes in 8 days",
-  "12 fee adjustments await bursar sign-off",
-  "SMS batch to parents was delivered",
-];
+import { lmsApi } from "../lib/lms.ts";
 
 
 export default function Topbar() {
   const nav = useNavigate();
   const location = useLocation();
   const toast = useToast();
-  const { signOut } = useAuth();
+  const auth = useAuth() as ReturnType<typeof useAuth> & {
+    user?: { name?: string; full_name?: string; email?: string; role?: string };
+  };
   const headerRef = useRef<HTMLElement>(null);
   const [q, setQ] = useState("");
-  const [session, setSession] = useState(sessions[0]);
+  const [sessions, setSessions] = useState<string[]>([]);
+  const [session, setSession] = useState("");
   const [open, setOpen] = useState<string | null>(null);
-  const [notes, setNotes] = useState(initialNotes);
+  const [notes, setNotes] = useState<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void lmsApi
+      .getSessions()
+      .then((res) => {
+        if (!active) return;
+        const labels = (res.sessions ?? [])
+          .map((s) => {
+            const name = String(s.name ?? "").trim();
+            const term = String(s.active_term ?? s.term ?? "").trim();
+            return term ? `${name} - ${term}` : name;
+          })
+          .filter(Boolean);
+        setSessions(labels);
+        setSession((prev) => prev || labels[0] || "");
+      })
+      .catch(() => {
+        // leave empty until backend returns sessions
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const closeOnOutsidePointer = (e: PointerEvent) => {
@@ -52,20 +68,21 @@ export default function Topbar() {
 
   const toggle = (k: string) => setOpen(open === k ? null : k);
 
-  const userName = isSuperAdmin
-    ? "Darkieson"
-    : isTeacher
-      ? "Mrs. Chioma Okafor"
-      : isStudent
-        ? "Samuel Adebayo"
-        : "Jenny Wilson";
-  const userRole = isSuperAdmin
-    ? "SUPER_ADMIN • Platform Owner"
-    : isTeacher
-      ? "Mathematics & Physics"
-      : isStudent
-        ? "SSS 2A • Student Portal"
-        : "Chief Bursar & Administrator";
+  const authUser = auth.user;
+  const userName =
+    authUser?.full_name ||
+    authUser?.name ||
+    authUser?.email ||
+    (isSuperAdmin ? "Super Admin" : isTeacher ? "Teacher" : isStudent ? "Student" : "Administrator");
+  const userRole =
+    authUser?.role ||
+    (isSuperAdmin
+      ? "SUPER_ADMIN"
+      : isTeacher
+        ? "Teacher Portal"
+        : isStudent
+          ? "Student Portal"
+          : "Admin Portal");
 
   return (
     <header
@@ -107,26 +124,38 @@ export default function Topbar() {
             className="flex items-center gap-2.5 rounded-xl border border-slate-200/90 bg-white/85 px-4 py-2 text-sm hover:bg-white"
             onClick={() => toggle("session")}
           >
-            <Calendar size={16} /> {session} <ChevronDown size={16} />
+            <Calendar size={16} />
+            <span>{session || "No active session"}</span>
+            <ChevronDown size={16} />
           </button>
           {open === "session" && (
             <div className="pop left-0 right-auto">
-              {sessions.map((s) => (
-                <button
-                  type="button"
-                  key={s}
-                  className={`pop-item ${
-                    s === session ? "bg-brand-light font-semibold text-brand" : ""
-                  }`}
-                  onClick={() => {
-                    setSession(s);
-                    setOpen(null);
-                    toast(`Switched to ${s}`);
-                  }}
+              {sessions.length ? (
+                sessions.map((s) => (
+                  <button
+                    type="button"
+                    key={s}
+                    className={`pop-item ${
+                      s === session ? "bg-brand-light font-semibold text-brand" : ""
+                    }`}
+                    onClick={() => {
+                      setSession(s);
+                      setOpen(null);
+                      toast(`Switched to ${s}`);
+                    }}
+                  >
+                    {s}
+                  </button>
+                ))
+              ) : (
+                <Link
+                  to="/admin/academic-setup"
+                  className="pop-item text-brand"
+                  onClick={() => setOpen(null)}
                 >
-                  {s}
-                </button>
-              ))}
+                  Create academic session
+                </Link>
+              )}
             </div>
           )}
         </div>
@@ -210,10 +239,10 @@ export default function Topbar() {
                   className="pop-item"
                   onClick={() => {
                     setOpen(null);
-                    nav("/dev-portals");
+                    nav("/admin/academic-setup");
                   }}
                 >
-                  Dev Portals Switcher
+                  Academic setup
                 </button>
                 <button
                   type="button"
@@ -251,7 +280,7 @@ export default function Topbar() {
                   onClick={async () => {
                     setOpen(null);
                     try {
-                      await signOut?.();
+                      await auth.signOut?.();
                     } finally {
                       nav("/login", { replace: true });
                     }

@@ -1,9 +1,25 @@
 // apps/portal/src/lib/api.ts
 import { supabase } from "./supabase";
 
+const TENANT_STORAGE_KEY = "lms_active_tenant_id";
+
+export function setActiveTenantId(tenantId: string | null | undefined) {
+  if (typeof window === "undefined") return;
+  if (tenantId) {
+    window.localStorage.setItem(TENANT_STORAGE_KEY, tenantId);
+  } else {
+    window.localStorage.removeItem(TENANT_STORAGE_KEY);
+  }
+}
+
 export function getActiveTenantId(): string {
-  const fromQuery = new URLSearchParams(window.location.search).get("tenant");
-  if (fromQuery) return fromQuery;
+  if (typeof window !== "undefined") {
+    const fromQuery = new URLSearchParams(window.location.search).get("tenant");
+    if (fromQuery) return fromQuery;
+
+    const fromStorage = window.localStorage.getItem(TENANT_STORAGE_KEY);
+    if (fromStorage) return fromStorage;
+  }
   return import.meta.env.VITE_DEFAULT_TENANT_ID ?? "dev";
 }
 

@@ -1,17 +1,19 @@
 import pg from "pg";
-// import dotenv from "dotenv";
-
-// dotenv.config();
 
 const { Pool } = pg;
 
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error("DATABASE_URL is required");
+}
+
 const useSsl =
-  process.env.DATABASE_URL?.includes("supabase.co") ||
-  process.env.DATABASE_URL?.includes("pooler.supabase.com") ||
+  databaseUrl.includes("supabase.co") ||
+  databaseUrl.includes("pooler.supabase.com") ||
   process.env.NODE_ENV === "production";
 
 export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: databaseUrl,
   ssl: useSsl ? { rejectUnauthorized: false } : undefined,
   max: 10,
   idleTimeoutMillis: 30_000,
