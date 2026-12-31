@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Info } from "lucide-react";
+import { useSiteContent } from "../context/SiteContentContext";
 
 const STEPS = [
   {
@@ -25,14 +26,8 @@ const STEPS = [
   },
 ];
 
-const TUITION = [
-  { division: "Creche & Toddler", fee: "₦320,000" },
-  { division: "Nursery (1–3)", fee: "₦385,000" },
-  { division: "Primary (Years 1–6)", fee: "₦460,000" },
-  { division: "Secondary (JSS 1–SSS 3)", fee: "₦595,000" },
-];
-
 export default function AdmissionsPage() {
+  const { content } = useSiteContent();
   const [submitted, setSubmitted] = useState(false);
   const [form, setForm] = useState({
     parentName: "",
@@ -57,7 +52,7 @@ export default function AdmissionsPage() {
           / Admissions
         </p>
         <h1 className="mt-2 text-3xl font-extrabold text-slate-900">
-          Admissions 2026/2027
+          {content.schoolInfo.admissionsBadge}
         </h1>
         <p className="mt-1 text-sm text-slate-500">
           A transparent four-step journey from inquiry to enrolment across
@@ -109,7 +104,7 @@ export default function AdmissionsPage() {
               <span className="text-[11px] text-slate-400">Tuition / Term</span>
             </div>
             <div className="mt-3 divide-y divide-slate-100">
-              {TUITION.map((item) => (
+              {content.tuition.map((item) => (
                 <div
                   key={item.division}
                   className="flex items-center justify-between py-2"
@@ -124,18 +119,12 @@ export default function AdmissionsPage() {
           <div className="rounded-xl border border-slate-200 bg-white p-5 text-xs">
             <h3 className="text-sm font-bold text-slate-900">Key Dates</h3>
             <div className="mt-3 space-y-2 text-slate-600">
-              <div className="flex justify-between">
-                <span>First Entrance Screening</span>
-                <b className="text-slate-900">14 FEB 2026</b>
-              </div>
-              <div className="flex justify-between">
-                <span>Second Entrance Screening</span>
-                <b className="text-slate-900">16 MAY 2026</b>
-              </div>
-              <div className="flex justify-between">
-                <span>2026/2027 Session Resumption</span>
-                <b className="text-slate-900">14 SEP 2026</b>
-              </div>
+              {content.keyDates.map((item) => (
+                <div key={item.id} className="flex justify-between">
+                  <span>{item.label}</span>
+                  <b className="text-slate-900">{item.date}</b>
+                </div>
+              ))}
             </div>
           </div>
         </div>

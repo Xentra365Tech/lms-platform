@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { MapPin, Phone, Mail, Clock, Info } from "lucide-react";
+import { useSiteContent } from "../context/SiteContentContext";
 
 export default function ContactPage() {
+  const { content } = useSiteContent();
+  const { schoolInfo } = content;
   const [sent, setSent] = useState(false);
   const [form, setForm] = useState({
     name: "",
@@ -26,11 +29,11 @@ export default function ContactPage() {
           / Contact
         </p>
         <h1 className="mt-2 text-3xl font-extrabold text-slate-900">
-          Contact Meadowbrook Hall
+          Contact {schoolInfo.shortName}
         </h1>
         <p className="mt-1 text-sm text-slate-500">
           Reach our Admissions Office, Bursary, or Head of School&apos;s
-          Secretariat in Ikeja GRA, Lagos.
+          Secretariat in {schoolInfo.location}.
         </p>
       </div>
 
@@ -41,9 +44,7 @@ export default function ContactPage() {
               <MapPin size={16} className="mt-0.5 text-[#881337]" />
               <div>
                 <p className="font-bold text-slate-900">Campus Address</p>
-                <p className="text-slate-500">
-                  14 Oduduwa Crescent, Ikeja GRA, Lagos, Nigeria
-                </p>
+                <p className="text-slate-500">{schoolInfo.address}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
@@ -52,18 +53,18 @@ export default function ContactPage() {
                 <p className="font-bold text-slate-900">Phone Numbers</p>
                 <p className="text-slate-500">
                   <a
-                    href="tel:+2348034568920"
+                    href={`tel:${schoolInfo.admissionsPhone.replace(/\s+/g, "")}`}
                     className="hover:text-[#881337]"
                   >
-                    +234 803 456 8920 (Admissions)
+                    {schoolInfo.admissionsPhone} (Admissions)
                   </a>
                 </p>
                 <p className="text-slate-500">
                   <a
-                    href="tel:+2348092114400"
+                    href={`tel:${schoolInfo.frontDeskPhone.replace(/\s+/g, "")}`}
                     className="hover:text-[#881337]"
                   >
-                    +234 809 211 4400 (Front Desk)
+                    {schoolInfo.frontDeskPhone} (Front Desk)
                   </a>
                 </p>
               </div>
@@ -74,18 +75,18 @@ export default function ContactPage() {
                 <p className="font-bold text-slate-900">Email</p>
                 <p className="text-slate-500">
                   <a
-                    href="mailto:admissions@meadowbrookhall.edu.ng"
+                    href={`mailto:${schoolInfo.admissionsEmail}`}
                     className="break-all hover:text-[#881337]"
                   >
-                    admissions@meadowbrookhall.edu.ng
+                    {schoolInfo.admissionsEmail}
                   </a>
                 </p>
                 <p className="text-slate-500">
                   <a
-                    href="mailto:info@meadowbrookhall.edu.ng"
+                    href={`mailto:${schoolInfo.infoEmail}`}
                     className="break-all hover:text-[#881337]"
                   >
-                    info@meadowbrookhall.edu.ng
+                    {schoolInfo.infoEmail}
                   </a>
                 </p>
               </div>
@@ -94,28 +95,22 @@ export default function ContactPage() {
               <Clock size={16} className="mt-0.5 text-[#881337]" />
               <div>
                 <p className="font-bold text-slate-900">Opening Hours</p>
-                <p className="text-slate-500">
-                  Monday – Friday: 7:30 AM – 4:00 PM
-                </p>
-                <p className="text-slate-500">
-                  Saturday (Tours by Appointment): 9:00 AM – 1:00 PM
-                </p>
+                <p className="text-slate-500">{schoolInfo.weekdayHours}</p>
+                <p className="text-slate-500">{schoolInfo.saturdayHours}</p>
               </div>
             </div>
           </div>
 
           <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-5 text-xs">
             <div className="flex items-center justify-between font-bold text-slate-900">
-              <span>Ikeja GRA Campus Map</span>
+              <span>{schoolInfo.location} Campus Map</span>
               <span className="text-[11px] font-normal text-slate-500">
                 6.5811° N, 3.3566° E
               </span>
             </div>
             <div className="mt-3 rounded-lg bg-white p-6 text-center">
               <p className="text-lg font-extrabold text-[#881337]">mh</p>
-              <p className="mt-1 text-slate-500">
-                14 Oduduwa Crescent, off Oba Akinjobi Way, Ikeja GRA
-              </p>
+              <p className="mt-1 text-slate-500">{schoolInfo.address}</p>
             </div>
           </div>
         </div>
