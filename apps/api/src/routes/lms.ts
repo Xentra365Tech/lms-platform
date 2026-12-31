@@ -67,6 +67,17 @@ export async function registerLmsRoutes(app: FastifyInstance) {
   );
 
   // 2. Classes, Subjects & Timetables
+  app.get("/api/classes", { preHandler: [requireAuth] }, async (request, reply) => {
+    const tenantId = getTenantId(request);
+    if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
+
+    const { rows } = await pool.query(
+      `SELECT * FROM public.classes WHERE tenant_id = $1 ORDER BY name ASC`,
+      [tenantId]
+    );
+    return { classes: rows };
+  });
+
   app.post(
     "/api/classes",
     { preHandler: [requireAuth, requireRoles("SCHOOL_ADMIN", "SUPER_ADMIN")] },
@@ -84,35 +95,6 @@ export async function registerLmsRoutes(app: FastifyInstance) {
         [tenantId, body.name.trim(), body.wing ?? null, body.form_teacher_id ?? null]
       );
       return reply.code(201).send({ class: rows[0] });
-    }
-  );
-
-  app.patch(
-    "/api/super-admin/tenants/:id/status",
-    { preHandler: [requireAuth, requireRoles("SUPER_ADMIN")] },
-    async (request, reply) => {
-      const { id } = request.params as { id: string };
-      const body = request.body as { status: "active" | "suspended" | "trial" | "pending_payment" };
-      const allowed = new Set(["active", "suspended", "trial", "pending_payment"]);
-      const nextStatus = String(body.status ?? "").toLowerCase();
-
-      if (!allowed.has(nextStatus)) {
-        return reply.code(400).send({ error: "INVALID_STATUS" });
-      }
-
-      const { rows } = await pool.query(
-        `UPDATE public.tenants
-         SET onboarding_status = $1, updated_at = NOW()
-         WHERE id = $2
-         RETURNING *`,
-        [nextStatus, id]
-      );
-
-      if (!rows.length) {
-        return reply.code(404).send({ error: "TENANT_NOT_FOUND" });
-      }
-
-      return { tenant: rows[0] };
     }
   );
 
@@ -457,7 +439,7 @@ export async function registerLmsRoutes(app: FastifyInstance) {
     }
   );
 
-  // 7. Super Admin: Tenants, Onboarding & Audit Logs
+  // 7. Super Admin: Tenants, Status Toggle, Onboarding & Audit Logs
   app.get(
     "/api/tenants",
     { preHandler: [requireAuth, requireRoles("SUPER_ADMIN")] },
@@ -466,6 +448,37 @@ export async function registerLmsRoutes(app: FastifyInstance) {
         `SELECT * FROM public.tenants ORDER BY created_at DESC`
       );
       return { tenants: rows };
+    }
+  );
+
+  app.patch(
+    "/api/super-admin/tenants/:id/status",
+    { preHandler: [requireAuth, requireRoles("SUPER_ADMIN")] },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const body = request.body as {
+        status: "active" | "suspended" | "trial" | "pending_payment";
+      };
+      const allowed = new Set(["active", "suspended", "trial", "pending_payment"]);
+      const nextStatus = String(body.status ?? "").toLowerCase();
+
+      if (!allowed.has(nextStatus)) {
+        return reply.code(400).send({ error: "INVALID_STATUS" });
+      }
+
+      const { rows } = await pool.query(
+        `UPDATE public.tenants
+         SET onboarding_status = $1, updated_at = NOW()
+         WHERE id = $2
+         RETURNING *`,
+        [nextStatus, id]
+      );
+
+      if (!rows.length) {
+        return reply.code(404).send({ error: "TENANT_NOT_FOUND" });
+      }
+
+      return { tenant: rows[0] };
     }
   );
 
@@ -521,9 +534,9 @@ export async function registerLmsRoutes(app: FastifyInstance) {
           [
             body.name.trim(),
             slug,
-            body.state?.trim() || "Abuja",
-            body.lga?.trim() || "Bwari",
-            body.scope?.trim() || "JSS 1 – SS 3",
+            body.state?.trim() || "Kwara",
+            body.lga?.trim() || "Ilorin South",
+            body.scope?.trim() || "Primary – SS 3",
             body.plan ?? "standard",
           ]
         );

@@ -56,22 +56,37 @@ export async function requireAuth(
     return reply.code(403).send({ error: "ACCOUNT_INACTIVE_OR_UNPROVISIONED" });
   }
 
+  const explicitTenantHeader =
+    typeof request.headers["x-tenant-id"] === "string"
+      ? request.headers["x-tenant-id"].trim()
+      : "";
+
   const resolvedTenantId =
     (request.tenant as (TenantConfig & { id?: string }) | null | undefined)
       ?.tenantId ??
     (request.tenant as (TenantConfig & { id?: string }) | null | undefined)?.id ??
     null;
 
-  if (
-    user.role !== "SUPER_ADMIN" &&
-    resolvedTenantId &&
-    user.tenant_id !== resolvedTenantId
-  ) {
-    return reply.code(403).send({
-      error: "TENANT_MISMATCH",
-      user_tenant_id: user.tenant_id,
-      resolved_tenant_id: resolvedTenantId,
-    });
+  if (user.role !== "SUPER_ADMIN") {
+    if (
+      explicitTenantHeader &&
+      resolvedTenantId &&
+      user.tenant_id !== resolvedTenantId
+    ) {
+      return reply.code(403).send({
+        error: "TENANT_MISMATCH",
+        user_tenant_id: user.tenant_id,
+        resolved_tenant_id: resolvedTenantId,
+      });
+    }
+
+    // Scope downstream queries to the authenticated user's verified tenant_id
+    if (user.tenant_id && request.tenant) {
+      request.tenant = {
+        ...request.tenant,
+        tenantId: user.tenant_id,
+      };
+    }
   }
 
   request.authUser = user;

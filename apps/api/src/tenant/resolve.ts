@@ -89,7 +89,7 @@ export async function resolveTenant(req: FastifyRequest): Promise<TenantConfig |
     if (byHost) return byHost;
   }
 
-  // 3. Optional env fallback
+  // 3. Optional env fallback (only used if explicitly configured)
   const fallbackId = process.env.DEFAULT_TENANT_ID?.trim();
   if (fallbackId) {
     return findTenantByIdOrSlug(fallbackId);
