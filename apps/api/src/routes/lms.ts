@@ -1,7 +1,14 @@
 import type { FastifyInstance } from "fastify";
-import crypto from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
 import { pool } from "../db/pool.js";
 import { requireAuth, requireRoles } from "../middleware/auth.js";
+
+const supabaseAdmin =
+  process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      })
+    : null;
 
 function getTenantId(request: {
   authUser: { role: string; tenant_id: string | null } | null;
@@ -13,13 +20,6 @@ function getTenantId(request: {
     request.authUser?.tenant_id ??
     null
   );
-}
-
-function hashTempPassword(password: string): string {
-  // Placeholder until you plug in your existing argon2/bcrypt helper from auth.ts
-  const salt = crypto.randomBytes(16).toString("hex");
-  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
-  return `${salt}:${derived}`;
 }
 
 function getPgCode(err: unknown): string | undefined {
@@ -447,10 +447,10 @@ export async function registerLmsRoutes(app: FastifyInstance) {
       const body = request.body as {
         name: string;
         slug: string;
-        plan?: string;
         state?: string;
         lga?: string;
         scope?: string;
+        plan?: string;
         admin_full_name: string;
         admin_email: string;
         admin_password: string;
@@ -461,6 +461,26 @@ export async function registerLmsRoutes(app: FastifyInstance) {
         return reply.code(400).send({ error: "MISSING_REQUIRED_FIELDS" });
       }
 
+      if (!supabaseAdmin) {
+        return reply.code(500).send({ error: "SUPABASE_ADMIN_NOT_CONFIGURED" });
+      }
+
+      const normalizedEmail = body.admin_email.trim().toLowerCase();
+      const { data: authData, error: authErr } =
+        await supabaseAdmin.auth.admin.createUser({
+          email: normalizedEmail,
+          password: body.admin_password,
+          email_confirm: true,
+          user_metadata: { full_name: body.admin_full_name.trim() },
+        });
+
+      if (authErr || !authData.user) {
+        return reply
+          .code(400)
+          .send({ error: "AUTH_USER_CREATE_FAILED", detail: authErr?.message });
+      }
+
+      const authUserId = authData.user.id;
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
@@ -481,21 +501,17 @@ export async function registerLmsRoutes(app: FastifyInstance) {
         const tenant = tenantRes.rows[0];
 
         const adminRes = await client.query(
-          `INSERT INTO public.users (tenant_id, full_name, email, password_hash, role, is_active)
+          `INSERT INTO public.users (auth_user_id, tenant_id, full_name, email, role, is_active)
            VALUES ($1, $2, $3, $4, 'SCHOOL_ADMIN', true)
-           RETURNING id, tenant_id, full_name, email, role, is_active`,
-          [
-            tenant.id,
-            body.admin_full_name.trim(),
-            body.admin_email.trim().toLowerCase(),
-            hashTempPassword(body.admin_password),
-          ]
+           RETURNING id, auth_user_id, tenant_id, full_name, email, role, is_active`,
+          [authUserId, tenant.id, body.admin_full_name.trim(), normalizedEmail]
         );
 
         await client.query("COMMIT");
         return reply.code(201).send({ tenant, admin: adminRes.rows[0] });
       } catch (err) {
         await client.query("ROLLBACK");
+        await supabaseAdmin.auth.admin.deleteUser(authUserId).catch(() => {});
         const code = getPgCode(err);
         if (code === "23505") {
           return reply.code(409).send({ error: "TENANT_OR_ADMIN_ALREADY_EXISTS" });

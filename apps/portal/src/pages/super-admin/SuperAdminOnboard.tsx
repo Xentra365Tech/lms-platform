@@ -32,12 +32,17 @@ const PLAN_OPTIONS = [
   },
 ] as const;
 
+const SCOPE_OPTIONS = ["JSS 1 – SS 3", "JSS 1 – JSS 3", "SS 1 – SS 3"] as const;
+
 export default function SuperAdminOnboard() {
   const toast = useToast();
   const navigate = useNavigate();
 
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
+  const [stateName, setStateName] = useState("Kwara");
+  const [lga, setLga] = useState("Ilorin South");
+  const [scope, setScope] = useState<string>("JSS 1 – SS 3");
   const [plan, setPlan] = useState("standard");
   const [adminName, setAdminName] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
@@ -56,11 +61,14 @@ export default function SuperAdminOnboard() {
       const res = await lmsApi.onboardSchool({
         name: name.trim(),
         slug: slug.trim().toLowerCase(),
+        state: stateName.trim() || "Kwara",
+        lga: lga.trim() || "Ilorin South",
+        scope,
         plan,
         admin_full_name: adminName.trim(),
         admin_email: adminEmail.trim().toLowerCase(),
         admin_password: adminPassword,
-      });
+      } as Parameters<typeof lmsApi.onboardSchool>[0]);
       const createdName = String(res.tenant?.name ?? name);
       toast(`Provisioned ${createdName}`);
       navigate("/super-admin/schools");
@@ -135,6 +143,41 @@ export default function SuperAdminOnboard() {
                 />
                 <span className="shrink-0 font-semibold text-[#615E83]">.mightyed.ng</span>
               </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#2D2D2D]">State *</label>
+              <input
+                type="text"
+                value={stateName}
+                onChange={(e) => setStateName(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-[#E5E5EF] bg-[#F8F9FC] px-3 py-2 text-xs text-[#2D2D2D] outline-none focus:border-[#BD4FFC]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#2D2D2D]">LGA *</label>
+              <input
+                type="text"
+                value={lga}
+                onChange={(e) => setLga(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-[#E5E5EF] bg-[#F8F9FC] px-3 py-2 text-xs text-[#2D2D2D] outline-none focus:border-[#BD4FFC]"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-[#2D2D2D]">School Scope *</label>
+              <select
+                value={scope}
+                onChange={(e) => setScope(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-[#E5E5EF] bg-[#F8F9FC] px-3 py-2 text-xs text-[#2D2D2D] outline-none focus:border-[#BD4FFC]"
+              >
+                {SCOPE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
