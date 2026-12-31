@@ -77,10 +77,7 @@ export default function Layout() {
 
       {/* Main wrapper stays anchored to the w-20 icon rail; expanded drawer slides over it */}
       <div className="min-w-0 pl-20">
-        <Topbar
-          sidebarOpen={sidebarOpen}
-          onOpen={handleToggleSidebar}
-        />
+        <Topbar/>
         {error && (
           <div className="mx-4 mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:mx-6">
             Auth/API error: {error}

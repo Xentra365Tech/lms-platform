@@ -3,42 +3,13 @@ import { Link } from "react-router-dom";
 import womanPhoto from "../assets/school/staff-01-female.jpg";
 import manPhoto from "../assets/school/staff-02-male.jpg";
 import headPhoto from "../assets/school/head-of-school.jpg";
+import { useSiteContent } from "../context/SiteContentContext";
+import type { StaffMember } from "../types/site";
 
-
-const STAFF = [
-  {
-    name: "Dr. Olufunke Babatunde",
-    title: "Head of School",
-    dept: "Educational Leadership",
-    bio: "Leads whole-school academic standards, accreditation, and parent partnerships across all divisions.",
-    image: headPhoto,
-  },
-  {
-    name: "Mr. Chinedu Okafor",
-    title: "Vice Principal",
-    dept: "Physics & Further Maths",
-    bio: "Coordinates Senior Secondary examination readiness, lab safety, and STEM competitions.",
-    image: manPhoto,
-  },
-  {
-    name: "Mrs. Zainab Ibrahim",
-    title: "Division Coordinator",
-    dept: "Montessori & Literacy",
-    bio: "Oversees early years phonics, reading intervention, and classroom pastoral care.",
-    image: womanPhoto,
-  },
-  {
-    name: "Mr. Tunde Adebayo",
-    title: "Department Head",
-    dept: "Mathematics & Computing",
-    bio: "Directs curriculum alignment, coding clubs, and continuous assessment moderation.",
-    image: manPhoto,
-  },
-];
-
-type StaffMember = (typeof STAFF)[number];
+const FALLBACK_PORTRAITS = [headPhoto, manPhoto, womanPhoto, manPhoto];
 
 export default function StaffDirectoryPage() {
+  const { content } = useSiteContent();
   const [selected, setSelected] = useState<StaffMember | null>(null);
 
   return (
@@ -60,11 +31,16 @@ export default function StaffDirectoryPage() {
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {STAFF.map((member) => {
-          const isActive = selected?.name === member.name;
+        {content.staff.map((member, idx) => {
+          const isActive = selected?.id === member.id;
+          const portrait =
+            member.image ||
+            FALLBACK_PORTRAITS[idx % FALLBACK_PORTRAITS.length] ||
+            headPhoto;
+
           return (
             <button
-              key={member.name}
+              key={member.id}
               type="button"
               onClick={() => setSelected(member)}
               className={`overflow-hidden rounded-xl border bg-white text-left transition ${
@@ -75,7 +51,7 @@ export default function StaffDirectoryPage() {
             >
               <div className="relative">
                 <img
-                  src={member.image}
+                  src={portrait}
                   alt={`Portrait of ${member.name}`}
                   className="aspect-4/3 w-full object-cover"
                   loading="lazy"

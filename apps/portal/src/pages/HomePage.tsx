@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Info,
@@ -10,11 +11,13 @@ import {
   Lock,
   ArrowRight,
   ChevronRight,
+  ChevronLeft,
 } from "lucide-react";
 import heroPhoto from "../assets/school/hero-students.jpg";
 import headPhoto from "../assets/school/head-of-school.jpg";
 import culturalPhoto from "../assets/school/news-cultural-nigeria.jpg";
 import roboticsPhoto from "../assets/school/news-robotics.jpg";
+import { useSiteContent } from "../context/SiteContentContext";
 
 const EXPLORE_CARDS = [
   {
@@ -68,50 +71,84 @@ const EXPLORE_CARDS = [
   },
 ];
 
-const LATEST_NEWS = [
-  {
-    date: "18 OCT 2026",
-    title: "Annual Nigerian Cultural Heritage Day",
-    summary:
-      "Pupils showcase traditional attire, drama, and cuisine across all three houses.",
-    image: culturalPhoto,
-    imageAlt: "Nigerian cultural gathering in traditional dress",
-  },
-  {
-    date: "14 NOV 2026",
-    title: "STEM & Robotics Fair Open to Parents",
-    summary:
-      "Join our senior secondary scholars as they present solar and agritech prototypes.",
-    image: roboticsPhoto,
-    imageAlt: "Robotics model",
-  },
-];
+const FALLBACK_NEWS_IMAGES = [culturalPhoto, roboticsPhoto];
 
 export default function HomePage() {
+  const { content } = useSiteContent();
+  const { schoolInfo, headWelcome, stats, news } = content;
+
+  const slides =
+    schoolInfo.heroSlides && schoolInfo.heroSlides.length > 0
+      ? schoolInfo.heroSlides
+      : [
+          schoolInfo.heroImage || heroPhoto,
+          heroPhoto,
+          heroPhoto,
+          heroPhoto,
+          heroPhoto,
+        ];
+
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    if (slides.length <= 1 || isPaused) return;
+    const timer = window.setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % slides.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [slides.length, isPaused]);
+
+  const activeIndex = currentSlide % slides.length;
+
+  const goPrev = () => {
+    setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
+  };
+
+  const goNext = () => {
+    setCurrentSlide((prev) => (prev + 1) % slides.length);
+  };
+
   return (
     <div>
-      <section className="relative isolate flex min-h-125 items-center overflow-hidden bg-slate-950 text-white sm:min-h-140">
-        <img
-          src={heroPhoto}
-          alt="Students walking together to school"
-          className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
-        />
+      <section
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        className="relative isolate flex min-h-125 items-center overflow-hidden bg-slate-950 text-white sm:min-h-140"
+      >
+        {/* Stacked Carousel Slides with Smooth Fade */}
+        {slides.map((slideSrc, idx) => (
+          <img
+            key={`hero-slide-${idx}`}
+            src={slideSrc || heroPhoto}
+            alt={`Meadowbrook Hall campus highlight ${idx + 1}`}
+            onError={(e) => {
+              if (e.currentTarget.src !== heroPhoto) {
+                e.currentTarget.src = heroPhoto;
+              }
+            }}
+            className={`absolute inset-0 -z-20 h-full w-full object-cover object-center transition-opacity duration-700 ${
+              idx === activeIndex ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        ))}
+
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-linear-to-r from-slate-950/85 via-slate-950/60 to-slate-950/15"
         />
+
         <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-5 sm:py-20 lg:py-24">
           <div className="max-w-3xl">
             <span className="inline-block rounded-full bg-[#881337] px-3 py-1 text-xs font-semibold">
-              2026/2027 Admissions Open
+              {schoolInfo.admissionsBadge}
             </span>
             <h1 className="mt-4 text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-              Meadowbrook Hall School
+              {schoolInfo.name}
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/90 sm:text-lg">
-              “Rooted in Truth, Built for Tomorrow.” Nurturing curious minds and
-              principled leaders from Creche to Senior Secondary in Ikeja GRA,
-              Lagos.
+              “{schoolInfo.tagline}” Nurturing curious minds and principled
+              leaders from Creche to Senior Secondary in {schoolInfo.location}.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
@@ -128,12 +165,57 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
+
+          {/* Carousel Controls & Slide Dots */}
+          {slides.length > 1 && (
+            <div className="mt-10 flex items-center justify-between">
+              <div
+                className="flex items-center gap-2"
+                role="tablist"
+                aria-label="Hero slides"
+              >
+                {slides.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    aria-label={`Go to slide ${idx + 1}`}
+                    aria-selected={idx === activeIndex}
+                    onClick={() => setCurrentSlide(idx)}
+                    className={`h-2.5 rounded-full transition-all ${
+                      idx === activeIndex
+                        ? "w-8 bg-[#881337]"
+                        : "w-2.5 bg-white/50 hover:bg-white/80"
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  aria-label="Previous slide"
+                  className="grid size-9 place-items-center rounded-full border border-white/25 bg-slate-950/50 text-white backdrop-blur-xs transition hover:bg-[#881337]"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <button
+                  type="button"
+                  onClick={goNext}
+                  aria-label="Next slide"
+                  className="grid size-9 place-items-center rounded-full border border-white/25 bg-slate-950/50 text-white backdrop-blur-xs transition hover:bg-[#881337]"
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-5 sm:py-14">
         <h2 className="text-xl font-bold text-slate-900">
-          Explore Meadowbrook Hall
+          Explore {schoolInfo.shortName}
         </h2>
         <p className="mt-1 text-sm text-slate-500">
           Jump directly to any department, campus life showcase, or digital
@@ -179,15 +261,15 @@ export default function HomePage() {
       <section className="bg-[#881337] text-white">
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-10 text-center sm:grid-cols-3 sm:px-5">
           <div>
-            <p className="text-3xl font-extrabold">1,420+</p>
+            <p className="text-3xl font-extrabold">{stats.students}</p>
             <p className="mt-1 text-xs text-rose-100">Enrolled Students</p>
           </div>
           <div>
-            <p className="text-3xl font-extrabold">118</p>
+            <p className="text-3xl font-extrabold">{stats.educators}</p>
             <p className="mt-1 text-xs text-rose-100">Qualified Educators</p>
           </div>
           <div>
-            <p className="text-3xl font-extrabold">28 Years</p>
+            <p className="text-3xl font-extrabold">{stats.years}</p>
             <p className="mt-1 text-xs text-rose-100">
               Academic Excellence in Lagos
             </p>
@@ -200,28 +282,29 @@ export default function HomePage() {
           <div className="flex items-center gap-3.5">
             <figure className="relative size-14 flex-none overflow-hidden rounded-full bg-rose-50">
               <img
-                src={headPhoto}
-                alt="Portrait of the Head of School"
+                src={headWelcome.image || headPhoto}
+                alt={`Portrait of ${headWelcome.name}`}
+                onError={(e) => {
+                  if (e.currentTarget.src !== headPhoto) {
+                    e.currentTarget.src = headPhoto;
+                  }
+                }}
                 className="h-full w-full object-cover"
                 loading="lazy"
               />
             </figure>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[#881337]">
-                Welcome from the Head of School
+                {headWelcome.roleTitle}
               </p>
               <h2 className="text-base font-bold text-slate-900">
-                Dr. (Mrs.) Olufunke Babatunde
+                {headWelcome.name}
               </h2>
             </div>
           </div>
 
           <p className="mt-4 text-sm leading-relaxed text-slate-600">
-            “At Meadowbrook Hall School, every child is known by name and
-            guided to discover their strengths. Whether in our Montessori rooms
-            or our Cambridge-accredited science laboratories, we partner
-            closely with parents to raise confident, compassionate young
-            Nigerians ready for the world.”
+            “{headWelcome.message}”
           </p>
 
           <Link
@@ -246,16 +329,22 @@ export default function HomePage() {
           </div>
 
           <div className="mt-4 space-y-3.5">
-            {LATEST_NEWS.map((item) => (
+            {news.slice(0, 2).map((item, idx) => (
               <Link
-                key={item.title}
+                key={item.id}
                 to="/news"
                 className="flex min-w-0 items-start gap-3 rounded-xl border border-slate-100 bg-[#FAF9F7] p-3 transition hover:border-rose-200 sm:gap-3.5"
               >
                 <img
-                  src={item.image}
-                  alt={item.imageAlt}
+                  src={item.image || FALLBACK_NEWS_IMAGES[idx] || culturalPhoto}
+                  alt={item.title}
                   className="h-16 w-20 flex-none rounded-lg object-cover sm:w-24"
+                  onError={(e) => {
+                    const fallback = FALLBACK_NEWS_IMAGES[idx] || culturalPhoto;
+                    if (e.currentTarget.src !== fallback) {
+                      e.currentTarget.src = fallback;
+                    }
+                  }}
                 />
                 <div className="min-w-0 flex-1 text-xs">
                   <p className="text-[10px] font-bold uppercase text-[#881337]">

@@ -75,10 +75,13 @@ import PsychomotorAssessment from "./pages/teacher/PsychomotorAssessment.tsx";
 import AssignmentsPortal from "./pages/teacher/AssignmentsPortal.tsx";
 import StudentBehaviourLog from "./pages/teacher/StudentBehaviourLog.tsx";
 import IssueCommendation from "./pages/teacher/IssueCommendation.tsx";
+import { SiteContentProvider } from "./context/SiteContentContext";
+import WebsiteContentManager from "./pages/admin/WebsiteContentManager";
 import AcademicSetup from "./pages/admin/AcademicSetup.tsx";
 
 export default function App() {
   return (
+    <SiteContentProvider>
     <AuthProvider>
       <SuperAdminProvider>
         <StudentProvider>
@@ -142,14 +145,14 @@ export default function App() {
               <Route path="parent/messages" element={<ParentSchoolUpdates />} />
               <Route path="parent/:slug" element={<Placeholder />} />
               <Route path="admin" element={<Dashboard />} />
-              <Route path="admin/academic-setup" element={<AcademicSetup />} />
               <Route path="students" element={<Students />} />
               <Route path="students/:id" element={<StudentProfile />} />
               <Route path="enrollment" element={<Enrollment />} />
-              <Route path="teacher-management" element={<TeacherManagement />} />
+              <Route path="admin/teacher-management" element={<TeacherManagement />} />
               <Route path="class-allocation" element={<ClassAllocation />} />
               <Route path="add-teacher" element={<AddTeacher />} />
               <Route path="admin/staff" element={<Staff />} />
+              <Route path="/admin/website-content" element={<WebsiteContentManager />} />
               <Route path="role-access" element={<RoleAccess />} />
               <Route path="access-control" element={<RoleAccess />} />
               <Route path="fee-management" element={<FeeOverview />} />
@@ -167,5 +170,6 @@ export default function App() {
         </StudentProvider>
       </SuperAdminProvider>
     </AuthProvider>
+    </SiteContentProvider>
   );
 }
