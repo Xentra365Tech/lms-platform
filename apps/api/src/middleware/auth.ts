@@ -56,13 +56,23 @@ export async function requireAuth(
     return reply.code(403).send({ error: "ACCOUNT_INACTIVE_OR_UNPROVISIONED" });
   }
 
+  const resolvedTenantId =
+    (request.tenant as (TenantConfig & { id?: string }) | null | undefined)
+      ?.tenantId ??
+    (request.tenant as (TenantConfig & { id?: string }) | null | undefined)?.id ??
+    null;
+
   if (
-  user.role !== "SUPER_ADMIN" &&
-  request.tenant &&
-  user.tenant_id !== request.tenant.tenantId
-) {
-  return reply.code(403).send({ error: "TENANT_MISMATCH" });
-}
+    user.role !== "SUPER_ADMIN" &&
+    resolvedTenantId &&
+    user.tenant_id !== resolvedTenantId
+  ) {
+    return reply.code(403).send({
+      error: "TENANT_MISMATCH",
+      user_tenant_id: user.tenant_id,
+      resolved_tenant_id: resolvedTenantId,
+    });
+  }
 
   request.authUser = user;
 }

@@ -28,6 +28,8 @@ await app.register(cors, {
     }
     cb(new Error("Not allowed by CORS"), false);
   },
+  methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "x-tenant-id"],
   credentials: true,
 });
 app.decorateRequest("tenant", null);

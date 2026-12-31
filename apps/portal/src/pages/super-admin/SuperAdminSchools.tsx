@@ -52,16 +52,15 @@ export default function SuperAdminSchools() {
     void load();
   }, [load]);
 
-  const handleToggleStatus = useCallback(
-    async (id: string, name: string, currentStatus: "Active" | "Trial" | "Suspended") => {
+  const handleSetStatus = useCallback(
+    async (id: string, name: string, nextStatus: "active" | "suspended") => {
       if (!id) return;
-      const nextStatus = currentStatus === "Suspended" ? "active" : "suspended";
       setBusyId(id);
       try {
         await lmsApi.updateTenantStatus(id, nextStatus);
         toast(
           nextStatus === "active"
-            ? `Reactivated ${name || "school"}`
+            ? `Unsuspended ${name || "school"}`
             : `Suspended ${name || "school"}`
         );
         await load();
@@ -200,6 +199,7 @@ export default function SuperAdminSchools() {
                   const name = String(t.name ?? "");
                   const slug = String(t.slug ?? "");
                   const isBusy = busyId === id;
+                  const canUnsuspend = status !== "Active";
 
                   return (
                     <tr key={id} className="hover:bg-[#FAFBFD]">
@@ -223,28 +223,27 @@ export default function SuperAdminSchools() {
                         </span>
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void handleToggleStatus(id, name, status)}
-                          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold disabled:opacity-60 ${
-                            status === "Suspended"
-                              ? "bg-[#ECFDF3] text-[#2E7D32]"
-                              : "bg-[#FEF3F2] text-[#B42318]"
-                          }`}
-                        >
-                          {status === "Suspended" ? (
-                            <>
-                              <Play className="h-3 w-3" />
-                              {isBusy ? "Updating…" : "Reactivate"}
-                            </>
-                          ) : (
-                            <>
-                              <Ban className="h-3 w-3" />
-                              {isBusy ? "Updating…" : "Suspend"}
-                            </>
-                          )}
-                        </button>
+                        {canUnsuspend ? (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleSetStatus(id, name, "active")}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#ECFDF3] px-2.5 py-1.5 text-[11px] font-semibold text-[#2E7D32] disabled:opacity-60"
+                          >
+                            <Play className="h-3 w-3" />
+                            {isBusy ? "Updating…" : "Unsuspend"}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleSetStatus(id, name, "suspended")}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#FEF3F2] px-2.5 py-1.5 text-[11px] font-semibold text-[#B42318] disabled:opacity-60"
+                          >
+                            <Ban className="h-3 w-3" />
+                            {isBusy ? "Updating…" : "Suspend"}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
