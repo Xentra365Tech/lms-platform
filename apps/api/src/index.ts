@@ -6,13 +6,6 @@ import { registerAuthRoutes } from "./routes/auth.js";
 import { registerLmsRoutes } from "./routes/lms.js";
 import cors from "@fastify/cors";
 
-// declare module "fastify" {
-//   interface FastifyRequest {
-//     tenant: TenantConfig | null;
-//     authUser: AuthUser | null;
-//   }
-// }
-
 const allowedOrigins = new Set([
   "https://lms-platform-neon.vercel.app",
   "http://localhost:5173",
@@ -38,12 +31,20 @@ app.decorateRequest("authUser", null);
 app.addHook("onRequest", async (req, reply) => {
   if (req.method === "OPTIONS") return;
   if (req.url === "/health") return;
+
   req.tenant = await resolveTenant(req);
-  if (!req.tenant) return reply.code(404).send({ error: "Unknown tenant" });
+
+  const hasBearer = req.headers.authorization?.startsWith("Bearer ");
+  if (!req.tenant && !hasBearer) {
+    return reply.code(404).send({ error: "Unknown tenant" });
+  }
 });
 
 app.get("/health", async () => ({ ok: true }));
-app.get("/v1/tenant/branding", async (req) => req.tenant!.branding);
+app.get("/v1/tenant/branding", async (req, reply) => {
+  if (!req.tenant) return reply.code(404).send({ error: "Unknown tenant" });
+  return req.tenant.branding;
+});
 
 await registerAuthRoutes(app);
 await registerLmsRoutes(app);

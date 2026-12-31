@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { DEFAULT_BRANDING, type TenantConfig } from "@lms/shared";
 import { supabaseAdmin } from "../db/supabase.js";
 import { pool } from "../db/pool.js";
-import type { TenantConfig } from "@lms/shared";
 
 export type UserRole =
   | "SUPER_ADMIN"
@@ -62,17 +62,16 @@ export async function requireAuth(
       : "";
 
   const resolvedTenantId =
-    (request.tenant as (TenantConfig & { id?: string }) | null | undefined)
-      ?.tenantId ??
+    (request.tenant as (TenantConfig & { id?: string }) | null | undefined)?.tenantId ??
     (request.tenant as (TenantConfig & { id?: string }) | null | undefined)?.id ??
     null;
 
   if (user.role !== "SUPER_ADMIN") {
-    if (
-      explicitTenantHeader &&
-      resolvedTenantId &&
-      user.tenant_id !== resolvedTenantId
-    ) {
+    if (!user.tenant_id) {
+      return reply.code(403).send({ error: "TENANT_UNASSIGNED" });
+    }
+
+    if (explicitTenantHeader && resolvedTenantId && user.tenant_id !== resolvedTenantId) {
       return reply.code(403).send({
         error: "TENANT_MISMATCH",
         user_tenant_id: user.tenant_id,
@@ -80,8 +79,36 @@ export async function requireAuth(
       });
     }
 
-    // Scope downstream queries to the authenticated user's verified tenant_id
-    if (user.tenant_id && request.tenant) {
+    if (!request.tenant) {
+      const { rows: tenantRows } = await pool.query<{
+        id: string;
+        slug: string;
+        name: string;
+        logo_url: string | null;
+      }>(
+        `SELECT id, slug, name, logo_url
+         FROM public.tenants
+         WHERE id = $1::uuid
+         LIMIT 1`,
+        [user.tenant_id]
+      );
+
+      if (!tenantRows.length) {
+        return reply.code(404).send({ error: "TENANT_NOT_FOUND" });
+      }
+
+      const t = tenantRows[0];
+      request.tenant = {
+        tenantId: t.id,
+        slug: t.slug,
+        domains: [],
+        branding: {
+          ...DEFAULT_BRANDING,
+          schoolName: t.name,
+          logoUrl: t.logo_url ?? DEFAULT_BRANDING.logoUrl,
+        },
+      };
+    } else {
       request.tenant = {
         ...request.tenant,
         tenantId: user.tenant_id,

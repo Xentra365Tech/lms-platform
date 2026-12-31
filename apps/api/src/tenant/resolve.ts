@@ -2,13 +2,6 @@ import type { FastifyRequest } from "fastify";
 import { DEFAULT_BRANDING, TENANT_HEADER, type TenantConfig } from "@lms/shared";
 import { pool } from "../db/pool.js";
 
-const DEV_TENANT: TenantConfig = {
-  tenantId: "dev",
-  slug: "dev",
-  domains: ["localhost"],
-  branding: { ...DEFAULT_BRANDING, schoolName: "Dev School" },
-};
-
 function mapTenantRow(row: {
   id: string;
   slug: string;
@@ -29,8 +22,6 @@ function mapTenantRow(row: {
 }
 
 async function findTenantByIdOrSlug(value: string): Promise<TenantConfig | null> {
-  if (value === "dev") return DEV_TENANT;
-
   const isUuid =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
@@ -87,12 +78,6 @@ export async function resolveTenant(req: FastifyRequest): Promise<TenantConfig |
   if (host) {
     const byHost = await findTenantByHostname(host);
     if (byHost) return byHost;
-  }
-
-  // 3. Optional env fallback (only used if explicitly configured)
-  const fallbackId = process.env.DEFAULT_TENANT_ID?.trim();
-  if (fallbackId) {
-    return findTenantByIdOrSlug(fallbackId);
   }
 
   return null;

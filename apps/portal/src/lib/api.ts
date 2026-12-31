@@ -10,7 +10,7 @@ function isUuid(value: string): boolean {
 
 export function setActiveTenantId(tenantId: string | null | undefined) {
   if (typeof window === "undefined") return;
-  if (tenantId && tenantId !== "dev") {
+  if (tenantId && isUuid(tenantId)) {
     window.localStorage.setItem(TENANT_STORAGE_KEY, tenantId);
   } else {
     window.localStorage.removeItem(TENANT_STORAGE_KEY);
@@ -18,15 +18,15 @@ export function setActiveTenantId(tenantId: string | null | undefined) {
 }
 
 export function getActiveTenantId(): string {
-  if (typeof window !== "undefined") {
-    const fromQuery = new URLSearchParams(window.location.search).get("tenant");
-    if (fromQuery && fromQuery !== "dev") return fromQuery;
+  if (typeof window === "undefined") return "";
 
-    const fromStorage = window.localStorage.getItem(TENANT_STORAGE_KEY);
-    if (fromStorage && fromStorage !== "dev") return fromStorage;
-  }
-  const envDefault = import.meta.env.VITE_DEFAULT_TENANT_ID;
-  return envDefault && envDefault !== "dev" ? envDefault : "";
+  const fromQuery = new URLSearchParams(window.location.search).get("tenant")?.trim();
+  if (fromQuery && isUuid(fromQuery)) return fromQuery;
+
+  const fromStorage = window.localStorage.getItem(TENANT_STORAGE_KEY)?.trim();
+  if (fromStorage && isUuid(fromStorage)) return fromStorage;
+
+  return "";
 }
 
 function apiUrl(path: string): string {
