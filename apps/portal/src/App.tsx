@@ -145,6 +145,7 @@ export default function App() {
               <Route path="parent/messages" element={<ParentSchoolUpdates />} />
               <Route path="parent/:slug" element={<Placeholder />} />
               <Route path="admin" element={<Dashboard />} />
+              <Route path="admin/academic-setup" element={<AcademicSetup />} />
               <Route path="students" element={<Students />} />
               <Route path="students/:id" element={<StudentProfile />} />
               <Route path="enrollment" element={<Enrollment />} />

@@ -192,29 +192,17 @@ export default function PortalLoginPage() {
   const shortName = content.schoolInfo.shortName ?? "Meadowbrook Hall";
   const loginBackground = content.schoolInfo.loginPhoto || loginimg;
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg(null);
     setSubmitting(true);
 
     try {
-      await signIn(email.trim(), password);
-      const { data } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-
-      if (token) {
-        const res = await fetch(
-          `${(import.meta.env.VITE_API_URL ?? "http://localhost:4000").replace(/\/+$/, "")}/api/auth/me`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        if (res.ok) {
-          const me = (await res.json()) as { user?: { role?: string } };
-          const serverRole = me.user?.role;
-          if (serverRole && ROLE_DEST[serverRole]) {
-            nav(ROLE_DEST[serverRole], { replace: true });
-            return;
-          }
-        }
+      const me = await signIn(email.trim(), password);
+      const serverRole = String(me?.user?.role ?? "").toUpperCase();
+      if (serverRole && ROLE_DEST[serverRole]) {
+        nav(ROLE_DEST[serverRole], { replace: true });
+        return;
       }
 
       nav(meta.dest, { replace: true });
@@ -224,7 +212,7 @@ export default function PortalLoginPage() {
       setSubmitting(false);
     }
   };
-
+  
   return (
     <div className="flex min-h-screen flex-col bg-[#F5F4FF] lg:grid lg:grid-cols-2">
       {/* MOBILE / TABLET COMPACT CAMPUS BANNER (visible below lg) */}
