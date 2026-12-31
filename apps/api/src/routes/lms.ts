@@ -43,7 +43,7 @@ export async function registerLmsRoutes(app: FastifyInstance) {
     return { sessions: rows };
   });
 
-  app.post(
+app.post(
     "/api/sessions",
     { preHandler: [requireAuth, requireRoles("SCHOOL_ADMIN", "SUPER_ADMIN")] },
     async (request, reply) => {
@@ -52,15 +52,20 @@ export async function registerLmsRoutes(app: FastifyInstance) {
 
       const body = request.body as {
         name: string;
-        active_term?: "Term 1" | "Term 2" | "Term 3";
+        active_term?: "Term 1" | "Term 2" | "Term 3" | string;
+        current_term?: string;
         is_current?: boolean;
+        is_active?: boolean;
       };
 
+      const currentTerm = (body.current_term ?? body.active_term ?? "Term 1").trim();
+      const isActive = body.is_active ?? body.is_current ?? true;
+
       const { rows } = await pool.query(
-        `INSERT INTO public.academic_sessions (tenant_id, name, active_term, is_current)
+        `INSERT INTO public.academic_sessions (tenant_id, name, current_term, is_active)
          VALUES ($1, $2, $3, $4)
          RETURNING *`,
-        [tenantId, body.name, body.active_term ?? "Term 1", body.is_current ?? false]
+        [tenantId, body.name.trim(), currentTerm, isActive]
       );
       return reply.code(201).send({ session: rows[0] });
     }
