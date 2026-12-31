@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Users, Mail, Lock, Building2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.tsx";
-import { supabase } from "../lib/supabase.ts";
 
 const ROLE_META = {
   admin: {
@@ -61,23 +60,11 @@ export default function PortalLoginPage() {
     setSubmitting(true);
 
     try {
-      await signIn(email.trim(), password);
-      const { data } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-
-      if (token) {
-        const res = await fetch(
-          `${(import.meta.env.VITE_API_URL ?? "http://localhost:4000").replace(/\/+$/, "")}/api/auth/me`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        if (res.ok) {
-          const me = (await res.json()) as { user?: { role?: string } };
-          const serverRole = me.user?.role;
-          if (serverRole && ROLE_DEST[serverRole]) {
-            nav(ROLE_DEST[serverRole], { replace: true });
-            return;
-          }
-        }
+      const me = await signIn(email.trim(), password);
+      const serverRole = String(me?.user?.role ?? "").toUpperCase();
+      if (serverRole && ROLE_DEST[serverRole]) {
+        nav(ROLE_DEST[serverRole], { replace: true });
+        return;
       }
 
       nav(meta.dest, { replace: true });

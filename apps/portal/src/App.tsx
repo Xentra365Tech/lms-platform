@@ -75,6 +75,7 @@ import PsychomotorAssessment from "./pages/teacher/PsychomotorAssessment.tsx";
 import AssignmentsPortal from "./pages/teacher/AssignmentsPortal.tsx";
 import StudentBehaviourLog from "./pages/teacher/StudentBehaviourLog.tsx";
 import IssueCommendation from "./pages/teacher/IssueCommendation.tsx";
+import AcademicSetup from "./pages/admin/AcademicSetup.tsx";
 
 export default function App() {
   return (
@@ -141,6 +142,7 @@ export default function App() {
               <Route path="parent/messages" element={<ParentSchoolUpdates />} />
               <Route path="parent/:slug" element={<Placeholder />} />
               <Route path="admin" element={<Dashboard />} />
+              <Route path="admin/academic-setup" element={<AcademicSetup />} />
               <Route path="students" element={<Students />} />
               <Route path="students/:id" element={<StudentProfile />} />
               <Route path="enrollment" element={<Enrollment />} />

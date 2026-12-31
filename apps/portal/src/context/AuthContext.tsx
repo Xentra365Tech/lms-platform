@@ -39,7 +39,7 @@ interface AuthContextValue {
   tenantId: string;
   loading: boolean;
   error: string | null;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<AuthMeResponse | null>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -61,40 +61,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [profile?.tenant?.tenantId, profile?.user?.tenant_id]
   );
 
-  const hydrate = useCallback(async (activeSession: Session | null) => {
-    setError(null);
+  const hydrate = useCallback(
+    async (activeSession: Session | null): Promise<AuthMeResponse | null> => {
+      setError(null);
 
-    if (!activeSession) {
-      setProfile(null);
-      setBranding(null);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const currentTenant = getActiveTenantId();
-      const [me, tenantBranding] = await Promise.all([
-        apiFetch<AuthMeResponse>("/api/auth/me", {}, currentTenant),
-        apiFetch<TenantConfig["branding"]>("/v1/tenant/branding", {}, currentTenant).catch(
-          () => null
-        ),
-      ]);
-
-      const resolvedTenantId = me.tenant?.tenantId ?? me.user.tenant_id;
-      if (resolvedTenantId) {
-        setActiveTenantId(resolvedTenantId);
+      if (!activeSession) {
+        setProfile(null);
+        setBranding(null);
+        setLoading(false);
+        return null;
       }
 
-      setProfile(me);
-      setBranding(tenantBranding ?? me.tenant?.branding ?? null);
-    } catch (err) {
-      setProfile(null);
-      setError(err instanceof Error ? err.message : "Failed to load session profile");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      setLoading(true);
+      try {
+        const currentTenant = getActiveTenantId();
+        const [me, tenantBranding] = await Promise.all([
+          apiFetch<AuthMeResponse>("/api/auth/me", {}, currentTenant),
+          apiFetch<TenantConfig["branding"]>("/v1/tenant/branding", {}, currentTenant).catch(
+            () => null
+          ),
+        ]);
+
+        const resolvedTenantId = me.tenant?.tenantId ?? me.user.tenant_id;
+        if (me.user.role === "SUPER_ADMIN" && !resolvedTenantId) {
+          setActiveTenantId(null);
+        } else if (resolvedTenantId) {
+          setActiveTenantId(resolvedTenantId);
+        }
+
+        setProfile(me);
+        setBranding(tenantBranding ?? me.tenant?.branding ?? null);
+        return me;
+      } catch (err) {
+        setProfile(null);
+        setError(err instanceof Error ? err.message : "Failed to load session profile");
+        return null;
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -118,7 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [hydrate]);
 
   const signIn = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string): Promise<AuthMeResponse | null> => {
       setError(null);
       setLoading(true);
       const { data, error: authError } = await supabase.auth.signInWithPassword({
@@ -130,7 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw authError;
       }
       setSession(data.session);
-      await hydrate(data.session);
+      return await hydrate(data.session);
     },
     [hydrate]
   );

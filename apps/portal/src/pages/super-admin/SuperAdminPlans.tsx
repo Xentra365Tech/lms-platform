@@ -1,9 +1,57 @@
-import { CheckCircle2, HardDrive, Users } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { CheckCircle2, HardDrive, RefreshCw, Users } from "lucide-react";
 import Breadcrumb from "../../components/Breadcrumb.tsx";
-import { useSuperAdmin, SUBSCRIPTION_PLANS } from "../../context/SuperAdminContext.tsx";
+import { lmsApi } from "../../lib/lms.ts";
+
+type TenantRow = Record<string, unknown>;
+
+const PLANS = [
+  {
+    tier: "Starter",
+    key: "starter",
+    termPriceNaira: 150000,
+    maxStudents: 300,
+    storageGb: 25,
+    description: "Core school portal, attendance, and report cards.",
+    includedFeatures: ["Student & Staff Directory", "Attendance Tracking", "Report Cards"],
+  },
+  {
+    tier: "Standard",
+    key: "standard",
+    termPriceNaira: 300000,
+    maxStudents: 1000,
+    storageGb: 100,
+    description: "Adds bursary, invoicing, timetables, and CBT assessments.",
+    includedFeatures: ["Everything in Starter", "Fee & Invoice Management", "CBT Self-Tests"],
+  },
+  {
+    tier: "Enterprise",
+    key: "enterprise",
+    termPriceNaira: 550000,
+    maxStudents: 5000,
+    storageGb: 500,
+    description: "Custom domain, priority support, and unlimited campuses.",
+    includedFeatures: ["Everything in Standard", "Custom Domain Routing", "Priority Support"],
+  },
+];
 
 export default function SuperAdminPlans() {
-  const { tenants } = useSuperAdmin();
+  const [tenants, setTenants] = useState<TenantRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await lmsApi.getTenants().catch(() => ({ tenants: [] }));
+      setTenants(res.tenants ?? []);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   return (
     <div className="space-y-5 text-[#2D2D2D]">
@@ -14,23 +62,33 @@ export default function SuperAdminPlans() {
         ]}
       />
 
-      <div className="max-w-2xl">
-        <h1 className="text-2xl font-bold text-[#2D2D2D]">
-          SaaS Subscription Tiers &amp; Resource Quotas
-        </h1>
-        <p className="mt-1 text-xs leading-relaxed text-[#757575]">
-          Termly licensing tiers governing student seat caps, Cloudflare R2 media storage quotas,
-          and enabled platform capabilities across school tenants.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="max-w-2xl">
+          <h1 className="text-2xl font-bold text-[#2D2D2D]">
+            SaaS Subscription Tiers &amp; Resource Quotas
+          </h1>
+          <p className="mt-1 text-xs leading-relaxed text-[#757575]">
+            Plan counts are computed live from <code>GET /api/tenants</code>.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void load()}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E5EF] bg-white px-3 py-2 text-xs font-semibold text-[#2D2D2D] hover:border-[#BD4FFC]"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          Refresh
+        </button>
       </div>
 
-      {/* Plan Cards */}
       <div className="grid gap-5 lg:grid-cols-3">
-        {SUBSCRIPTION_PLANS.map((plan) => {
-          const tenantCount = tenants.filter((t) => t.tier === plan.tier).length;
+        {PLANS.map((plan) => {
+          const tenantCount = tenants.filter(
+            (t) => String(t.plan ?? "standard").toLowerCase() === plan.key
+          ).length;
           return (
             <div
-              key={plan.tier}
+              key={plan.key}
               className="flex flex-col justify-between rounded-lg border border-[#E5E5EF] bg-white p-5 shadow-[0_2px_6px_rgba(13,10,44,0.08)]"
             >
               <div>
@@ -39,7 +97,7 @@ export default function SuperAdminPlans() {
                     {plan.tier} Tier
                   </span>
                   <span className="text-xs font-semibold text-[#757575]">
-                    {tenantCount} {tenantCount === 1 ? "school" : "schools"}
+                    {loading ? "…" : `${tenantCount} ${tenantCount === 1 ? "school" : "schools"}`}
                   </span>
                 </div>
 
@@ -72,69 +130,6 @@ export default function SuperAdminPlans() {
             </div>
           );
         })}
-      </div>
-
-      {/* Per-School Quota Consumption Table */}
-      <div className="overflow-hidden rounded-lg border border-[#E5E5EF] bg-white shadow-[0_2px_6px_rgba(13,10,44,0.08)]">
-        <div className="border-b border-[#E5E5EF] p-5">
-          <h2 className="text-base font-bold text-[#2D2D2D]">
-            Live Tenant Seat &amp; Storage Utilization
-          </h2>
-        </div>
-
-        <div className="divide-y divide-[#E5E5EF]">
-          {tenants.map((t) => {
-            const seatPct = Math.min(100, Math.round((t.studentsCount / t.seatLimit) * 100));
-            const storagePct = Math.min(
-              100,
-              Math.round((t.storageUsedGb / t.storageLimitGb) * 100)
-            );
-
-            return (
-              <div
-                key={t.id}
-                className="grid items-center gap-4 p-4 text-xs sm:grid-cols-12"
-              >
-                <div className="sm:col-span-4">
-                  <p className="font-bold text-[#2D2D2D]">{t.name}</p>
-                  <p className="text-[11px] text-[#757575]">
-                    {t.tier} Plan • {t.subdomain}
-                  </p>
-                </div>
-
-                <div className="sm:col-span-4">
-                  <div className="flex justify-between text-[11px]">
-                    <span className="text-[#615E83]">Student Seats</span>
-                    <span className="font-semibold">
-                      {t.studentsCount} / {t.seatLimit} ({seatPct}%)
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E5E5EF]">
-                    <div
-                      className="h-full rounded-full bg-[#3F01AD]"
-                      style={{ width: `${seatPct}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div className="sm:col-span-4">
-                  <div className="flex justify-between text-[11px]">
-                    <span className="text-[#615E83]">R2 Media Storage</span>
-                    <span className="font-semibold">
-                      {t.storageUsedGb} / {t.storageLimitGb} GB ({storagePct}%)
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E5E5EF]">
-                    <div
-                      className="h-full rounded-full bg-[#BD4FFC]"
-                      style={{ width: `${storagePct}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
       </div>
     </div>
   );
