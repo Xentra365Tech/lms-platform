@@ -20,9 +20,9 @@ type StatusFilter = "All" | "Active" | "Trial" | "Suspended";
 const STATUS_FILTERS: StatusFilter[] = ["All", "Active", "Trial", "Suspended"];
 
 function getTenantStatus(t: TenantRow): "Active" | "Trial" | "Suspended" {
-  const raw = String(t.status ?? (t.is_active === false ? "Suspended" : "Active")).toLowerCase();
-  if (raw === "trial") return "Trial";
+  const raw = String(t.onboarding_status ?? t.status ?? "active").toLowerCase();
   if (raw === "suspended") return "Suspended";
+  if (raw === "trial" || raw === "pending_payment") return "Trial";
   return "Active";
 }
 
@@ -30,6 +30,7 @@ export default function SuperAdminSchools() {
   const toast = useToast();
   const [tenants, setTenants] = useState<TenantRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
@@ -50,6 +51,28 @@ export default function SuperAdminSchools() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const handleToggleStatus = useCallback(
+    async (id: string, name: string, currentStatus: "Active" | "Trial" | "Suspended") => {
+      if (!id) return;
+      const nextStatus = currentStatus === "Suspended" ? "active" : "suspended";
+      setBusyId(id);
+      try {
+        await lmsApi.updateTenantStatus(id, nextStatus);
+        toast(
+          nextStatus === "active"
+            ? `Reactivated ${name || "school"}`
+            : `Suspended ${name || "school"}`
+        );
+        await load();
+      } catch (err) {
+        toast(err instanceof Error ? err.message : "Failed to update tenant status");
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [load, toast]
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -165,6 +188,7 @@ export default function SuperAdminSchools() {
               ) : (
                 filtered.map((t) => {
                   const status = getTenantStatus(t);
+                  const rawStatus = String(t.onboarding_status ?? t.status ?? "active");
                   const badge =
                     status === "Active"
                       ? { cls: "bg-[#ECFDF3] text-[#2E7D32]", icon: CheckCircle2 }
@@ -175,6 +199,7 @@ export default function SuperAdminSchools() {
                   const id = String(t.id ?? "");
                   const name = String(t.name ?? "");
                   const slug = String(t.slug ?? "");
+                  const isBusy = busyId === id;
 
                   return (
                     <tr key={id} className="hover:bg-[#FAFBFD]">
@@ -194,20 +219,15 @@ export default function SuperAdminSchools() {
                           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badge.cls}`}
                         >
                           <StatusIcon className="h-3 w-3" />
-                          {status}
+                          {rawStatus === "pending_payment" ? "Pending Payment" : status}
                         </span>
                       </td>
                       <td className="px-4 py-3.5 text-right">
                         <button
                           type="button"
-                          onClick={() =>
-                            toast(
-                              `Connect PATCH /api/super-admin/tenants/${id}/status (${
-                                status === "Suspended" ? "activate" : "suspend"
-                              })`
-                            )
-                          }
-                          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${
+                          disabled={isBusy}
+                          onClick={() => void handleToggleStatus(id, name, status)}
+                          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold disabled:opacity-60 ${
                             status === "Suspended"
                               ? "bg-[#ECFDF3] text-[#2E7D32]"
                               : "bg-[#FEF3F2] text-[#B42318]"
@@ -216,12 +236,12 @@ export default function SuperAdminSchools() {
                           {status === "Suspended" ? (
                             <>
                               <Play className="h-3 w-3" />
-                              Reactivate
+                              {isBusy ? "Updating…" : "Reactivate"}
                             </>
                           ) : (
                             <>
                               <Ban className="h-3 w-3" />
-                              Suspend
+                              {isBusy ? "Updating…" : "Suspend"}
                             </>
                           )}
                         </button>

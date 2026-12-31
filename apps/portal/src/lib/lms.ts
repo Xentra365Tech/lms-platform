@@ -39,11 +39,16 @@ export type CreateSubjectInput = {
 export type OnboardSchoolInput = {
   name: string;
   slug: string;
+  state?: string;
+  lga?: string;
+  scope?: string;
   plan?: string;
   admin_full_name: string;
   admin_email: string;
   admin_password: string;
 };
+
+export type TenantStatusUpdate = "active" | "suspended" | "trial" | "pending_payment";
 
 export const lmsApi = {
   getSessions: () => apiFetch<{ sessions: RecordRow[] }>("/api/sessions"),
@@ -108,6 +113,11 @@ export const lmsApi = {
     apiFetch<{ tenant: RecordRow; admin: RecordRow }>("/api/super-admin/schools/onboard", {
       method: "POST",
       body: JSON.stringify(payload),
+    }),
+  updateTenantStatus: (id: string, status: TenantStatusUpdate) =>
+    apiFetch<{ tenant: RecordRow }>(`/api/super-admin/tenants/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
     }),
   getAuditLogs: (limit = 100) =>
     apiFetch<{ logs: RecordRow[] }>(`/api/audit${buildQuery({ limit })}`),

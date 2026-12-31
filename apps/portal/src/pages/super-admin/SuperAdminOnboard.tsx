@@ -50,7 +50,7 @@ export default function SuperAdminOnboard() {
   const [slug, setSlug] = useState("");
   const [stateName, setStateName] = useState("Kwara");
   const [lga, setLga] = useState("Ilorin South");
-  const [scope, setScope] = useState<string>("JSS 1 – SS 3");
+  const [scope, setScope] = useState<string>("Primary – SS 3");
   const [plan, setPlan] = useState("standard");
   const [adminName, setAdminName] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
@@ -76,7 +76,7 @@ export default function SuperAdminOnboard() {
         admin_full_name: adminName.trim(),
         admin_email: adminEmail.trim().toLowerCase(),
         admin_password: adminPassword,
-      } as Parameters<typeof lmsApi.onboardSchool>[0]);
+      });
       const createdName = String(res.tenant?.name ?? name);
       toast(`Provisioned ${createdName}`);
       navigate("/super-admin/schools");

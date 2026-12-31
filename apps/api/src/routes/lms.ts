@@ -87,6 +87,35 @@ export async function registerLmsRoutes(app: FastifyInstance) {
     }
   );
 
+  app.patch(
+    "/api/super-admin/tenants/:id/status",
+    { preHandler: [requireAuth, requireRoles("SUPER_ADMIN")] },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const body = request.body as { status: "active" | "suspended" | "trial" | "pending_payment" };
+      const allowed = new Set(["active", "suspended", "trial", "pending_payment"]);
+      const nextStatus = String(body.status ?? "").toLowerCase();
+
+      if (!allowed.has(nextStatus)) {
+        return reply.code(400).send({ error: "INVALID_STATUS" });
+      }
+
+      const { rows } = await pool.query(
+        `UPDATE public.tenants
+         SET onboarding_status = $1, updated_at = NOW()
+         WHERE id = $2
+         RETURNING *`,
+        [nextStatus, id]
+      );
+
+      if (!rows.length) {
+        return reply.code(404).send({ error: "TENANT_NOT_FOUND" });
+      }
+
+      return { tenant: rows[0] };
+    }
+  );
+
   app.get("/api/subjects", { preHandler: [requireAuth] }, async (request, reply) => {
     const tenantId = getTenantId(request);
     if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
@@ -492,8 +521,8 @@ export async function registerLmsRoutes(app: FastifyInstance) {
           [
             body.name.trim(),
             slug,
-            body.state?.trim() || "Kwara",
-            body.lga?.trim() || "Ilorin South",
+            body.state?.trim() || "Abuja",
+            body.lga?.trim() || "Bwari",
             body.scope?.trim() || "JSS 1 – SS 3",
             body.plan ?? "standard",
           ]
