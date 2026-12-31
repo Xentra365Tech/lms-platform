@@ -22,6 +22,14 @@ function hashTempPassword(password: string): string {
   return `${salt}:${derived}`;
 }
 
+function getPgCode(err: unknown): string | undefined {
+  if (!err || typeof err !== "object") return undefined;
+  const record = err as { code?: unknown; cause?: { code?: unknown } };
+  if (typeof record.code === "string") return record.code;
+  if (typeof record.cause?.code === "string") return record.cause.code;
+  return undefined;
+}
+
 export async function registerLmsRoutes(app: FastifyInstance) {
   // 1. Academic Sessions
   app.get("/api/sessions", { preHandler: [requireAuth] }, async (request, reply) => {
@@ -440,6 +448,9 @@ export async function registerLmsRoutes(app: FastifyInstance) {
         name: string;
         slug: string;
         plan?: string;
+        state?: string;
+        lga?: string;
+        scope?: string;
         admin_full_name: string;
         admin_email: string;
         admin_password: string;
@@ -455,10 +466,17 @@ export async function registerLmsRoutes(app: FastifyInstance) {
         await client.query("BEGIN");
 
         const tenantRes = await client.query(
-          `INSERT INTO public.tenants (name, slug, plan, is_active)
-           VALUES ($1, $2, $3, true)
+          `INSERT INTO public.tenants (name, slug, state, lga, scope, plan, onboarding_status)
+           VALUES ($1, $2, $3, $4, $5, $6, 'active')
            RETURNING *`,
-          [body.name.trim(), slug, body.plan ?? "standard"]
+          [
+            body.name.trim(),
+            slug,
+            body.state?.trim() || "Kwara",
+            body.lga?.trim() || "Ilorin South",
+            body.scope?.trim() || "JSS 1 – SS 3",
+            body.plan ?? "standard",
+          ]
         );
         const tenant = tenantRes.rows[0];
 
@@ -478,6 +496,13 @@ export async function registerLmsRoutes(app: FastifyInstance) {
         return reply.code(201).send({ tenant, admin: adminRes.rows[0] });
       } catch (err) {
         await client.query("ROLLBACK");
+        const code = getPgCode(err);
+        if (code === "23505") {
+          return reply.code(409).send({ error: "TENANT_OR_ADMIN_ALREADY_EXISTS" });
+        }
+        if (code === "23502" || code === "22P02") {
+          return reply.code(400).send({ error: "INVALID_ONBOARDING_DATA" });
+        }
         throw err;
       } finally {
         client.release();
