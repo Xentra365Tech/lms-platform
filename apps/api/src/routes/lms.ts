@@ -51,21 +51,44 @@ app.post(
       if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
 
       const body = request.body as {
-        name: string;
-        active_term?: "Term 1" | "Term 2" | "Term 3" | string;
+        name?: string;
+        active_term?: string;
         current_term?: string;
         is_current?: boolean;
         is_active?: boolean;
       };
 
-      const currentTerm = (body.current_term ?? body.active_term ?? "Term 1").trim();
+      const name = body.name?.trim();
+      if (!name) return reply.code(400).send({ error: "NAME_REQUIRED" });
+
+      const termMap: Record<string, "Term 1" | "Term 2" | "Term 3"> = {
+        "first term": "Term 1",
+        "term 1": "Term 1",
+        "1st term": "Term 1",
+        "second term": "Term 2",
+        "term 2": "Term 2",
+        "2nd term": "Term 2",
+        "third term": "Term 3",
+        "term 3": "Term 3",
+        "3rd term": "Term 3",
+      };
+
+      const rawTerm = String(body.current_term ?? body.active_term ?? "Term 1")
+        .trim()
+        .toLowerCase();
+      const currentTerm = termMap[rawTerm];
+
+      if (!currentTerm) {
+        return reply.code(400).send({ error: "INVALID_TERM" });
+      }
+
       const isActive = body.is_active ?? body.is_current ?? true;
 
       const { rows } = await pool.query(
         `INSERT INTO public.academic_sessions (tenant_id, name, current_term, is_active)
          VALUES ($1, $2, $3, $4)
          RETURNING *`,
-        [tenantId, body.name.trim(), currentTerm, isActive]
+        [tenantId, name, currentTerm, isActive]
       );
       return reply.code(201).send({ session: rows[0] });
     }

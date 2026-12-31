@@ -12,62 +12,106 @@ export default function AcademicSetup() {
   const [sessions, setSessions] = useState<Row[]>([]);
   const [classes, setClasses] = useState<Row[]>([]);
   const [subjects, setSubjects] = useState<Row[]>([]);
+  const [submitting, setSubmitting] = useState(false);
 
   const [sessionName, setSessionName] = useState("");
-  const [activeTerm, setActiveTerm] = useState("First Term");
+  const [currentTerm, setCurrentTerm] = useState("First Term");
   const [className, setClassName] = useState("");
   const [wing, setWing] = useState("Senior");
   const [subjectCode, setSubjectCode] = useState("");
   const [subjectName, setSubjectName] = useState("");
 
   const refresh = useCallback(async () => {
-    const [s, c] = await Promise.all([
-      lmsApi.getSessions().catch(() => ({ sessions: [] })),
-      lmsApi.getClasses().catch(() => ({ classes: [] })),
+    const [sRes, cRes, subRes] = await Promise.allSettled([
+      lmsApi.getSessions(),
+      lmsApi.getClasses(),
+      lmsApi.getSubjects(),
     ]);
-    setSessions(s.sessions ?? []);
-    setClasses(c.classes ?? []);
-    const api = lmsApi as typeof lmsApi & { getSubjects?: () => Promise<{ subjects?: Row[] }> };
-    if (typeof api.getSubjects === "function") {
-      const sub = await api.getSubjects().catch(() => ({ subjects: [] }));
-      setSubjects(sub.subjects ?? []);
-    }
-  }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+    if (sRes.status === "fulfilled") setSessions(sRes.value.sessions ?? []);
+    if (cRes.status === "fulfilled") setClasses(cRes.value.classes ?? []);
+    if (subRes.status === "fulfilled") setSubjects(subRes.value.subjects ?? []);
+
+    const firstFailure = [sRes, cRes, subRes].find(
+      (r): r is PromiseRejectedResult => r.status === "rejected"
+    );
+    if (firstFailure) {
+      toast(
+        firstFailure.reason instanceof Error
+          ? firstFailure.reason.message
+          : "Failed to refresh academic setup data"
+      );
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   const onCreateSession = async (e: FormEvent) => {
     e.preventDefault();
-    const api = lmsApi as typeof lmsApi & { createSession?: (p: Record<string, unknown>) => Promise<unknown> };
-    if (!sessionName.trim()) return toast("Enter a session name");
-    if (typeof api.createSession !== "function") return toast("Add createSession to lmsApi");
-    await api.createSession({ name: sessionName.trim(), active_term: activeTerm, is_current: true });
-    setSessionName("");
-    toast("Session created");
-    await refresh();
+    if (!sessionName.trim()) {
+      toast("Enter a session name");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await lmsApi.createSession({
+        name: sessionName.trim(),
+        active_term: currentTerm,
+        is_current: true,
+      });
+      setSessionName("");
+      toast("Session created");
+      await refresh();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to create session");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const onCreateClass = async (e: FormEvent) => {
     e.preventDefault();
-    const api = lmsApi as typeof lmsApi & { createClass?: (p: Record<string, unknown>) => Promise<unknown> };
-    if (!className.trim()) return toast("Enter a class name");
-    if (typeof api.createClass !== "function") return toast("Add createClass to lmsApi");
-    await api.createClass({ name: className.trim(), wing });
-    setClassName("");
-    toast("Class created");
-    await refresh();
+    if (!className.trim()) {
+      toast("Enter a class name");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await lmsApi.createClass({ name: className.trim(), wing });
+      setClassName("");
+      toast("Class created");
+      await refresh();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to create class");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const onCreateSubject = async (e: FormEvent) => {
     e.preventDefault();
-    const api = lmsApi as typeof lmsApi & { createSubject?: (p: Record<string, unknown>) => Promise<unknown> };
-    if (!subjectCode.trim() || !subjectName.trim()) return toast("Enter code and subject name");
-    if (typeof api.createSubject !== "function") return toast("Add createSubject to lmsApi");
-    await api.createSubject({ code: subjectCode.trim().toUpperCase(), name: subjectName.trim(), wing });
-    setSubjectCode("");
-    setSubjectName("");
-    toast("Subject created");
-    await refresh();
+    if (!subjectCode.trim() || !subjectName.trim()) {
+      toast("Enter code and subject name");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await lmsApi.createSubject({
+        code: subjectCode.trim().toUpperCase(),
+        name: subjectName.trim(),
+        wing,
+      });
+      setSubjectCode("");
+      setSubjectName("");
+      toast("Subject created");
+      await refresh();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to create subject");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -79,8 +123,11 @@ export default function AcademicSetup() {
         {(["sessions", "classes", "subjects"] as const).map((t) => (
           <button
             key={t}
+            type="button"
             onClick={() => setTab(t)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize ${tab === t ? "bg-brand text-white" : "bg-slate-100 text-slate-700"}`}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize ${
+              tab === t ? "bg-brand text-white" : "bg-slate-100 text-slate-700"
+            }`}
           >
             {t}
           </button>
@@ -89,47 +136,89 @@ export default function AcademicSetup() {
 
       {tab === "sessions" && (
         <form onSubmit={(e) => void onCreateSession(e)} className="card flex flex-wrap gap-3">
-          <input className="input flex-1 min-w-48" placeholder="Session (e.g. 2026/2027)" value={sessionName} onChange={(e) => setSessionName(e.target.value)} />
-          <select className="input" value={activeTerm} onChange={(e) => setActiveTerm(e.target.value)}>
+          <input
+            className="input min-w-48 flex-1"
+            placeholder="Session (e.g. 2026/2027)"
+            value={sessionName}
+            onChange={(e) => setSessionName(e.target.value)}
+          />
+          <select
+            className="input"
+            value={currentTerm}
+            onChange={(e) => setCurrentTerm(e.target.value)}
+          >
             <option>First Term</option>
             <option>Second Term</option>
             <option>Third Term</option>
           </select>
-          <button className="btn btn-primary" type="submit">Add Session</button>
+          <button className="btn btn-primary" type="submit" disabled={submitting}>
+            {submitting ? "Saving…" : "Add Session"}
+          </button>
         </form>
       )}
 
       {tab === "classes" && (
         <form onSubmit={(e) => void onCreateClass(e)} className="card flex flex-wrap gap-3">
-          <input className="input flex-1 min-w-48" placeholder="Class & arm (e.g. SSS 2A)" value={className} onChange={(e) => setClassName(e.target.value)} />
+          <input
+            className="input min-w-48 flex-1"
+            placeholder="Class & arm (e.g. SSS 2A)"
+            value={className}
+            onChange={(e) => setClassName(e.target.value)}
+          />
           <select className="input" value={wing} onChange={(e) => setWing(e.target.value)}>
             <option>Junior</option>
             <option>Senior</option>
           </select>
-          <button className="btn btn-primary" type="submit">Add Class</button>
+          <button className="btn btn-primary" type="submit" disabled={submitting}>
+            {submitting ? "Saving…" : "Add Class"}
+          </button>
         </form>
       )}
 
       {tab === "subjects" && (
         <form onSubmit={(e) => void onCreateSubject(e)} className="card flex flex-wrap gap-3">
-          <input className="input w-32" placeholder="Code (PHY)" value={subjectCode} onChange={(e) => setSubjectCode(e.target.value)} />
-          <input className="input flex-1 min-w-48" placeholder="Subject name" value={subjectName} onChange={(e) => setSubjectName(e.target.value)} />
-          <button className="btn btn-primary" type="submit">Add Subject</button>
+          <input
+            className="input w-32"
+            placeholder="Code (PHY)"
+            value={subjectCode}
+            onChange={(e) => setSubjectCode(e.target.value)}
+          />
+          <input
+            className="input min-w-48 flex-1"
+            placeholder="Subject name"
+            value={subjectName}
+            onChange={(e) => setSubjectName(e.target.value)}
+          />
+          <button className="btn btn-primary" type="submit" disabled={submitting}>
+            {submitting ? "Saving…" : "Add Subject"}
+          </button>
         </form>
       )}
 
       <div className="grid gap-4 md:grid-cols-3">
         <div className="card space-y-1 text-sm">
           <p className="font-semibold">Sessions ({sessions.length})</p>
-          {sessions.map((s) => <p key={String(s.id)} className="text-xs text-slate-600">{String(s.name)} — {String(s.active_term ?? "")}</p>)}
+          {sessions.map((s) => (
+            <p key={String(s.id)} className="text-xs text-slate-600">
+              {String(s.name)} — {String(s.current_term ?? s.active_term ?? "")}
+            </p>
+          ))}
         </div>
         <div className="card space-y-1 text-sm">
           <p className="font-semibold">Classes ({classes.length})</p>
-          {classes.map((c) => <p key={String(c.id)} className="text-xs text-slate-600">{String(c.name)}</p>)}
+          {classes.map((c) => (
+            <p key={String(c.id)} className="text-xs text-slate-600">
+              {String(c.name)}
+            </p>
+          ))}
         </div>
         <div className="card space-y-1 text-sm">
           <p className="font-semibold">Subjects ({subjects.length})</p>
-          {subjects.map((sub) => <p key={String(sub.id)} className="text-xs text-slate-600">{String(sub.code ?? "")} {String(sub.name)}</p>)}
+          {subjects.map((sub) => (
+            <p key={String(sub.id)} className="text-xs text-slate-600">
+              {String(sub.code ?? "")} {String(sub.name)}
+            </p>
+          ))}
         </div>
       </div>
     </div>
