@@ -32,7 +32,15 @@ const PLAN_OPTIONS = [
   },
 ] as const;
 
-const SCOPE_OPTIONS = ["JSS 1 – SS 3", "JSS 1 – JSS 3", "SS 1 – SS 3"] as const;
+const SCOPE_OPTIONS = [
+  "Nursery – SS 3",
+  "Primary – SS 3",
+  "Nursery – Primary 6",
+  "Primary 1 – Primary 6",
+  "JSS 1 – SS 3",
+  "JSS 1 – JSS 3",
+  "SS 1 – SS 3",
+] as const;
 
 export default function SuperAdminOnboard() {
   const toast = useToast();
