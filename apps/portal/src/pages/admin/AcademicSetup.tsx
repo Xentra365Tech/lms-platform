@@ -6,6 +6,13 @@ import { lmsApi } from "../../lib/lms.ts";
 type Row = Record<string, unknown>;
 type SetupTab = "sessions" | "classes" | "subjects";
 
+const SCHOOL_LEVELS = [
+  "Creche / Nursery",
+  "Primary",
+  "Junior (JSS)",
+  "Senior (SSS)",
+] as const;
+
 export default function AcademicSetup() {
   const toast = useToast();
   const [tab, setTab] = useState<SetupTab>("sessions");
@@ -17,7 +24,7 @@ export default function AcademicSetup() {
   const [sessionName, setSessionName] = useState("");
   const [currentTerm, setCurrentTerm] = useState("First Term");
   const [className, setClassName] = useState("");
-  const [wing, setWing] = useState("Senior");
+  const [wing, setWing] = useState<string>("Senior (SSS)");
   const [subjectCode, setSubjectCode] = useState("");
   const [subjectName, setSubjectName] = useState("");
 
@@ -101,7 +108,6 @@ export default function AcademicSetup() {
       await lmsApi.createSubject({
         code: subjectCode.trim().toUpperCase(),
         name: subjectName.trim(),
-        wing,
       });
       setSubjectCode("");
       setSubjectName("");
@@ -161,13 +167,16 @@ export default function AcademicSetup() {
         <form onSubmit={(e) => void onCreateClass(e)} className="card flex flex-wrap gap-3">
           <input
             className="input min-w-48 flex-1"
-            placeholder="Class & arm (e.g. SSS 2A)"
+            placeholder="Class & arm (e.g. Nursery 2, Primary 4, JSS 1A, SS 1A)"
             value={className}
             onChange={(e) => setClassName(e.target.value)}
           />
           <select className="input" value={wing} onChange={(e) => setWing(e.target.value)}>
-            <option>Junior</option>
-            <option>Senior</option>
+            {SCHOOL_LEVELS.map((lvl) => (
+              <option key={lvl} value={lvl}>
+                {lvl}
+              </option>
+            ))}
           </select>
           <button className="btn btn-primary" type="submit" disabled={submitting}>
             {submitting ? "Saving…" : "Add Class"}
@@ -208,7 +217,7 @@ export default function AcademicSetup() {
           <p className="font-semibold">Classes ({classes.length})</p>
           {classes.map((c) => (
             <p key={String(c.id)} className="text-xs text-slate-600">
-              {String(c.name)}
+              {String(c.name)} {c.wing ? `(${String(c.wing)})` : ""}
             </p>
           ))}
         </div>

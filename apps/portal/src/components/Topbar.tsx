@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Search, Calendar, ChevronDown, Bell, Building2 } from "lucide-react";
+import { Search, Calendar, ChevronDown, Bell, Building2, LogOut, Settings } from "lucide-react";
 import profile from "../assets/profile.png";
 import { useToast } from "../context/AppContext.tsx";
 import { useAuth } from "../context/AuthContext.tsx";
 import { lmsApi } from "../lib/lms.ts";
-
 
 export default function Topbar() {
   const nav = useNavigate();
@@ -29,16 +28,17 @@ export default function Topbar() {
         if (!active) return;
         const labels = (res.sessions ?? [])
           .map((s) => {
-            const name = String(s.name ?? "").trim();
-            const term = String(s.active_term ?? s.term ?? "").trim();
-            return term ? `${name} - ${term}` : name;
+            const row = s as Record<string, unknown>;
+            const name = String(row.name ?? "").trim();
+            const term = String(row.current_term ?? row.active_term ?? row.term ?? "").trim();
+            return term ? `${name} · ${term}` : name;
           })
           .filter(Boolean);
         setSessions(labels);
         setSession((prev) => prev || labels[0] || "");
       })
       .catch(() => {
-        // leave empty until backend returns sessions
+        // Keep empty until sessions load
       });
     return () => {
       active = false;
@@ -65,6 +65,7 @@ export default function Topbar() {
     location.pathname === "/teacher" || location.pathname.startsWith("/teacher/");
   const isStudent =
     location.pathname === "/student" || location.pathname.startsWith("/student/");
+  const isAdmin = !isSuperAdmin && !isTeacher && !isStudent;
 
   const toggle = (k: string) => setOpen(open === k ? null : k);
 
@@ -79,128 +80,129 @@ export default function Topbar() {
     (isSuperAdmin
       ? "SUPER_ADMIN"
       : isTeacher
-        ? "Teacher Portal"
+        ? "Teacher"
         : isStudent
-          ? "Student Portal"
-          : "Admin Portal");
+          ? "Student"
+          : "School Admin");
 
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl supports-backdrop-filter:bg-white/70 print:hidden"
+      className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl supports-backdrop-filter:bg-white/80 print:hidden"
     >
-      <div className="flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6">
+      <div className="flex items-center gap-3 px-4 py-2.5 sm:gap-4 sm:px-6">
         <form
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200/90 bg-white/85 px-3.5 py-2 text-slate-600 sm:max-w-sm"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-slate-600 focus-within:border-slate-300 focus-within:bg-white sm:max-w-sm"
           onSubmit={(e) => {
             e.preventDefault();
-            if (q.trim()) {
-              nav(
-                isSuperAdmin
-                  ? `/super-admin/schools?q=${encodeURIComponent(q.trim())}`
-                  : isTeacher
-                    ? `/teacher/gradebook?q=${encodeURIComponent(q.trim())}`
-                    : isStudent
-                      ? `/student?q=${encodeURIComponent(q.trim())}`
-                      : `/students?q=${encodeURIComponent(q.trim())}`
-              );
-              setQ("");
-            }
+            const query = q.trim();
+            if (!query) return;
+            const target = isSuperAdmin
+              ? `/super-admin/schools?q=${encodeURIComponent(query)}`
+              : isTeacher
+                ? `/teacher/gradebook?q=${encodeURIComponent(query)}`
+                : isStudent
+                  ? `/student?q=${encodeURIComponent(query)}`
+                  : `/students?q=${encodeURIComponent(query)}`;
+            nav(target);
+            setQ("");
           }}
         >
-          <Search size={16} />
+          <Search size={16} className="shrink-0 text-slate-400" />
           <input
-            className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-slate-500"
-            placeholder="Search"
+            className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-slate-400"
+            placeholder="Search records..."
             aria-label="Search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
         </form>
 
-        <div className="relative mx-auto hidden md:block">
-          <button
-            type="button"
-            className="flex items-center gap-2.5 rounded-xl border border-slate-200/90 bg-white/85 px-4 py-2 text-sm hover:bg-white"
-            onClick={() => toggle("session")}
-          >
-            <Calendar size={16} />
-            <span>{session || "No active session"}</span>
-            <ChevronDown size={16} />
-          </button>
-          {open === "session" && (
-            <div className="pop left-0 right-auto">
-              {sessions.length ? (
-                sessions.map((s) => (
-                  <button
-                    type="button"
-                    key={s}
-                    className={`pop-item ${
-                      s === session ? "bg-brand-light font-semibold text-brand" : ""
-                    }`}
-                    onClick={() => {
-                      setSession(s);
-                      setOpen(null);
-                      toast(`Switched to ${s}`);
-                    }}
+        {!isSuperAdmin && (
+          <div className="relative mx-auto hidden md:block">
+            <button
+              type="button"
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+              onClick={() => toggle("session")}
+            >
+              <Calendar size={15} className="text-slate-500" />
+              <span>{session || "No active session"}</span>
+              <ChevronDown size={15} className="text-slate-400" />
+            </button>
+            {open === "session" && (
+              <div className="pop left-0 right-auto min-w-48">
+                {sessions.length ? (
+                  sessions.map((s) => (
+                    <button
+                      type="button"
+                      key={s}
+                      className={`pop-item ${
+                        s === session ? "bg-brand-light font-semibold text-brand" : ""
+                      }`}
+                      onClick={() => {
+                        setSession(s);
+                        setOpen(null);
+                        toast(`Active session: ${s}`);
+                      }}
+                    >
+                      {s}
+                    </button>
+                  ))
+                ) : (
+                  <Link
+                    to="/admin/academic-setup"
+                    className="pop-item text-brand"
+                    onClick={() => setOpen(null)}
                   >
-                    {s}
-                  </button>
-                ))
-              ) : (
-                <Link
-                  to="/admin/academic-setup"
-                  className="pop-item text-brand"
-                  onClick={() => setOpen(null)}
-                >
-                  Create academic session
-                </Link>
-              )}
-            </div>
-          )}
-        </div>
+                    Configure session
+                  </Link>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         <Link
           to="/"
           aria-label="Return to the school website"
           title="Return to the school website"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white/85 px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-white sm:px-3"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
         >
-          <Building2 size={15} />
-          <span className="text-[10px] xl:hidden">Website</span>
+          <Building2 size={15} className="text-slate-500" />
+          <span className="xl:hidden">Website</span>
           <span className="hidden xl:inline">School Website</span>
         </Link>
 
-        <div className="ml-auto flex items-center gap-3 sm:gap-4">
+        <div className="ml-auto flex items-center gap-2.5 sm:gap-3">
           <div className="relative">
             <button
               type="button"
-              className="relative grid size-10 place-items-center rounded-full border border-slate-200/90 bg-white/85 hover:bg-white sm:size-11"
+              className="relative grid size-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50"
               aria-label="Notifications"
               onClick={() => toggle("bell")}
             >
-              <Bell size={19} />
+              <Bell size={18} />
               {notes.length > 0 && (
-                <i className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-slate-800 text-[10px] not-italic text-white">
+                <i className="absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-slate-900 text-[10px] font-semibold not-italic text-white">
                   {notes.length}
                 </i>
               )}
             </button>
             {open === "bell" && (
-              <div className="pop">
+              <div className="pop w-64">
                 {notes.length ? (
                   notes.map((n) => (
-                    <p key={n} className="px-3 py-2">
+                    <p key={n} className="border-b border-slate-100 px-3 py-2 text-xs text-slate-700">
                       {n}
                     </p>
                   ))
                 ) : (
-                  <p className="px-3 py-2 text-slate-500">You&apos;re all caught up.</p>
+                  <p className="px-3 py-2.5 text-xs text-slate-500">No unread alerts.</p>
                 )}
                 {notes.length > 0 && (
                   <button
                     type="button"
-                    className="pop-item font-semibold text-brand"
+                    className="pop-item text-xs font-semibold text-brand"
                     onClick={() => {
                       setNotes([]);
                       setOpen(null);
@@ -216,67 +218,52 @@ export default function Topbar() {
           <div className="relative">
             <button
               type="button"
-              className="flex items-center gap-2.5 rounded-full p-0.5 text-left transition-colors hover:bg-slate-900/5 sm:rounded-xl sm:pr-2"
+              className="flex items-center gap-2.5 rounded-xl border border-transparent py-1 pl-1 pr-2 text-left transition hover:border-slate-200 hover:bg-slate-50"
               onClick={() => toggle("user")}
             >
               <img
                 src={profile}
                 alt={userName}
-                className="size-9 rounded-full object-cover ring-2 ring-white sm:size-10"
+                className="size-9 rounded-full object-cover ring-1 ring-slate-200"
               />
               <div className="hidden leading-tight sm:block">
-                <strong className="block text-sm">{userName}</strong>
-                <span className="text-xs text-slate-600">{userRole}</span>
+                <strong className="block text-xs font-semibold text-slate-900">{userName}</strong>
+                <span className="text-[11px] text-slate-500">{userRole}</span>
               </div>
+              <ChevronDown size={14} className="hidden text-slate-400 sm:block" />
             </button>
             {open === "user" && (
-              <div className="pop">
-                <Link to="/" className="pop-item" onClick={() => setOpen(null)}>
-                  Return to School Website
+              <div className="pop w-56">
+                <div className="border-b border-slate-100 px-3 py-2">
+                  <p className="truncate text-xs font-semibold text-slate-900">{userName}</p>
+                  {authUser?.email && (
+                    <p className="truncate text-[11px] text-slate-500">{authUser.email}</p>
+                  )}
+                </div>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    className="pop-item flex items-center gap-2"
+                    onClick={() => {
+                      setOpen(null);
+                      nav("/admin/academic-setup");
+                    }}
+                  >
+                    <Settings size={14} className="text-slate-500" />
+                    <span>Academic setup</span>
+                  </button>
+                )}
+                <Link
+                  to="/"
+                  className="pop-item flex items-center gap-2"
+                  onClick={() => setOpen(null)}
+                >
+                  <Building2 size={14} className="text-slate-500" />
+                  <span>School website</span>
                 </Link>
                 <button
                   type="button"
-                  className="pop-item"
-                  onClick={() => {
-                    setOpen(null);
-                    nav("/admin/academic-setup");
-                  }}
-                >
-                  Academic setup
-                </button>
-                <button
-                  type="button"
-                  className="pop-item"
-                  onClick={() => {
-                    setOpen(null);
-                    nav("/super-admin");
-                  }}
-                >
-                  Open super admin portal
-                </button>
-                <button
-                  type="button"
-                  className="pop-item"
-                  onClick={() => {
-                    setOpen(null);
-                    nav("/admin");
-                  }}
-                >
-                  Open admin portal
-                </button>
-                <button
-                  type="button"
-                  className="pop-item"
-                  onClick={() => {
-                    setOpen(null);
-                    nav("/student");
-                  }}
-                >
-                  Open student portal
-                </button>
-                <button
-                  type="button"
-                  className="pop-item"
+                  className="pop-item flex items-center gap-2 text-rose-600 hover:bg-rose-50"
                   onClick={async () => {
                     setOpen(null);
                     try {
@@ -286,7 +273,8 @@ export default function Topbar() {
                     }
                   }}
                 >
-                  Sign out
+                  <LogOut size={14} />
+                  <span>Sign out</span>
                 </button>
               </div>
             )}

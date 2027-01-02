@@ -43,7 +43,7 @@ export async function registerLmsRoutes(app: FastifyInstance) {
     return { sessions: rows };
   });
 
-app.post(
+  app.post(
     "/api/sessions",
     { preHandler: [requireAuth, requireRoles("SCHOOL_ADMIN", "SUPER_ADMIN")] },
     async (request, reply) => {
@@ -113,14 +113,16 @@ app.post(
       const tenantId = getTenantId(request);
       if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
 
-      const body = request.body as { name: string; wing?: string; form_teacher_id?: string };
+      const body = request.body as { name?: string; wing?: string };
       if (!body.name?.trim()) return reply.code(400).send({ error: "NAME_REQUIRED" });
 
+      const wing = body.wing?.trim() || "Senior (SSS)";
+
       const { rows } = await pool.query(
-        `INSERT INTO public.classes (tenant_id, name, wing, form_teacher_id)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO public.classes (tenant_id, wing, name)
+         VALUES ($1, $2, $3)
          RETURNING *`,
-        [tenantId, body.name.trim(), body.wing ?? null, body.form_teacher_id ?? null]
+        [tenantId, wing, body.name.trim()]
       );
       return reply.code(201).send({ class: rows[0] });
     }
@@ -145,28 +147,18 @@ app.post(
       if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
 
       const body = request.body as {
-        code: string;
-        name: string;
-        wing?: string;
-        ca_weight?: number;
-        exam_weight?: number;
+        code?: string;
+        name?: string;
       };
       if (!body.code?.trim() || !body.name?.trim()) {
         return reply.code(400).send({ error: "CODE_AND_NAME_REQUIRED" });
       }
 
       const { rows } = await pool.query(
-        `INSERT INTO public.subjects (tenant_id, code, name, wing, ca_weight, exam_weight)
-         VALUES ($1, $2, $3, $4, $5, $6)
+        `INSERT INTO public.subjects (tenant_id, code, name)
+         VALUES ($1, $2, $3)
          RETURNING *`,
-        [
-          tenantId,
-          body.code.trim().toUpperCase(),
-          body.name.trim(),
-          body.wing ?? null,
-          body.ca_weight ?? 40,
-          body.exam_weight ?? 60,
-        ]
+        [tenantId, body.code.trim().toUpperCase(), body.name.trim()]
       );
       return reply.code(201).send({ subject: rows[0] });
     }
