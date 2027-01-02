@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { createClient } from "@supabase/supabase-js";
 import { pool } from "../db/pool.js";
@@ -28,6 +29,19 @@ function getPgCode(err: unknown): string | undefined {
   if (typeof record.code === "string") return record.code;
   if (typeof record.cause?.code === "string") return record.cause.code;
   return undefined;
+}
+
+function slugifyEmailPart(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ".")
+    .replace(/^\.+|\.+$/g, "")
+    .slice(0, 24) || "teacher";
+}
+
+function generateOnboardingPin(): string {
+  const num = crypto.randomInt(100000, 999999);
+  return String(num);
 }
 
 export async function registerLmsRoutes(app: FastifyInstance) {
@@ -188,7 +202,7 @@ export async function registerLmsRoutes(app: FastifyInstance) {
     return { timetables: rows };
   });
 
-  // 3. Students & Staff
+  // 3. Students & Staff / Teachers
   app.get(
     "/api/students",
     { preHandler: [requireAuth, requireRoles("SCHOOL_ADMIN", "TEACHER", "SUPER_ADMIN")] },
@@ -226,6 +240,121 @@ export async function registerLmsRoutes(app: FastifyInstance) {
         [tenantId]
       );
       return { staff: rows };
+    }
+  );
+
+  app.post(
+    "/api/teachers",
+    { preHandler: [requireAuth, requireRoles("SCHOOL_ADMIN", "SUPER_ADMIN")] },
+    async (request, reply) => {
+      const tenantId = getTenantId(request);
+      if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
+      if (!supabaseAdmin) {
+        return reply.code(500).send({ error: "SUPABASE_ADMIN_NOT_CONFIGURED" });
+      }
+
+      const body = request.body as {
+        full_name?: string;
+        contact_email?: string | null;
+        phone?: string | null;
+        wing?: string;
+        role_type?: "CLASS_TEACHER" | "SUBJECT_TEACHER" | "BOTH";
+        form_class_id?: string | null;
+        employee_no?: string | null;
+        department?: string | null;
+      };
+
+      const fullName = body.full_name?.trim();
+      if (!fullName) return reply.code(400).send({ error: "FULL_NAME_REQUIRED" });
+
+      const roleType = body.role_type ?? "SUBJECT_TEACHER";
+      const wing = body.wing?.trim() || "Senior (SSS)";
+      const isClassTeacher = roleType === "CLASS_TEACHER" || roleType === "BOTH";
+
+      const tenantRes = await pool.query<{ slug: string }>(
+        `SELECT slug FROM public.tenants WHERE id = $1::uuid LIMIT 1`,
+        [tenantId]
+      );
+      const slug = tenantRes.rows[0]?.slug || "school";
+
+      const suffix = crypto.randomBytes(2).toString("hex");
+      const employeeNo = body.employee_no?.trim() || `TCH-${suffix.toUpperCase()}`;
+      const loginEmail = `${slugifyEmailPart(fullName)}.${suffix}@${slug}.school`;
+      const onboardingPin = generateOnboardingPin();
+      const authPassword = `Pin#${onboardingPin}-${crypto.randomBytes(6).toString("hex")}`;
+
+      const { data: authRes, error: authErr } = await supabaseAdmin.auth.admin.createUser({
+        email: loginEmail,
+        password: authPassword,
+        email_confirm: true,
+        user_metadata: {
+          full_name: fullName,
+          wing,
+          role_type: roleType,
+          must_change_pin: true,
+        },
+      });
+
+      if (authErr || !authRes.user) {
+        return reply.code(400).send({
+          error: "TEACHER_AUTH_CREATE_FAILED",
+          detail: authErr?.message,
+        });
+      }
+
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+
+        const userRes = await client.query<{ id: string }>(
+          `INSERT INTO public.users (auth_user_id, tenant_id, full_name, email, role, is_active)
+           VALUES ($1, $2, $3, $4, 'TEACHER', true)
+           RETURNING id`,
+          [authRes.user.id, tenantId, fullName, loginEmail]
+        );
+
+        const userId = userRes.rows[0].id;
+
+        const staffRes = await client.query(
+          `INSERT INTO public.staff_profiles
+             (user_id, employee_no, designation, department, is_class_teacher)
+           VALUES ($1, $2, $3, $4, $5)
+           RETURNING *`,
+          [
+            userId,
+            employeeNo,
+            roleType === "CLASS_TEACHER"
+              ? "Class Teacher"
+              : roleType === "BOTH"
+                ? "Class & Subject Teacher"
+                : "Subject Teacher",
+            body.department?.trim() || wing,
+            isClassTeacher,
+          ]
+        );
+
+        await client.query("COMMIT");
+
+        return reply.code(201).send({
+          teacher: staffRes.rows[0],
+          credentials: {
+            login_email: loginEmail,
+            onboarding_pin: onboardingPin,
+            employee_no: employeeNo,
+            wing,
+            role_type: roleType,
+            must_change_pin: true,
+          },
+        });
+      } catch (err) {
+        await client.query("ROLLBACK");
+        await supabaseAdmin.auth.admin.deleteUser(authRes.user.id).catch(() => {});
+        const code = getPgCode(err);
+        if (code === "23505") return reply.code(409).send({ error: "TEACHER_ALREADY_EXISTS" });
+        throw err;
+      } finally {
+        client.release();
+      }
     }
   );
 

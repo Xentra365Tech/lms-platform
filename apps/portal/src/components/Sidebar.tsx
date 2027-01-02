@@ -35,23 +35,16 @@ const adminGroups: SidebarGroupConfig[] = [
     items: [
       { to: "/admin/academic-setup", label: "Sessions, Classes & Subjects" },
       { to: "/class-allocation", label: "Class & Subject Allocation" },
-      { to: "/Teacher-management", label: "Teacher Management" },
+      { to: "/admin/teacher-management", label: "Teacher Management" },
+      { to: "/add-teacher", label: "Add Teacher" },
     ],
   },
   {
-    title: "Student Records Management",
+    title: "Students & Parents",
     icon: GraduationCap,
     items: [
-      { to: "/admin/academic-setup", label: "Sessions & Subjects" },
-      { to: "/class-allocation", label: "Class Allocations" },
-      { to: "admin/Teacher-management", label: "Teachers" },
-    ],
-  },
-  {
-    title: "Students",
-    icon: GraduationCap,
-    items: [
-      { to: "admin/students", label: "Student Directory" },
+      { to: "/students", label: "Student Directory" },
+      { to: "/enroll", label: "Enroll Student & Parent" },
       { to: "/enrollment", label: "Enrollment & Promotion" },
     ],
   },
