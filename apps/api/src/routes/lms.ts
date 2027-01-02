@@ -203,23 +203,168 @@ export async function registerLmsRoutes(app: FastifyInstance) {
   });
 
   // 3. Students & Staff / Teachers
-  app.get(
+ app.post(
     "/api/students",
-    { preHandler: [requireAuth, requireRoles("SCHOOL_ADMIN", "TEACHER", "SUPER_ADMIN")] },
+    { preHandler: [requireAuth, requireRoles("SCHOOL_ADMIN", "SUPER_ADMIN")] },
     async (request, reply) => {
       const tenantId = getTenantId(request);
       if (!tenantId) return reply.code(400).send({ error: "TENANT_REQUIRED" });
+      if (!supabaseAdmin) {
+        return reply.code(500).send({ error: "SUPABASE_ADMIN_NOT_CONFIGURED" });
+      }
 
-      const { rows } = await pool.query(
-        `SELECT s.id, s.admission_no, s.current_class_id, s.gender, s.status,
-                u.full_name, u.email
-         FROM public.students s
-         JOIN public.users u ON u.id = s.user_id
-         WHERE s.tenant_id = $1
-         ORDER BY u.full_name ASC`,
+      const body = request.body as {
+        full_name?: string;
+        admission_no?: string;
+        enrollment_year?: number | string;
+        current_class_id?: string | null;
+        gender?: string | null;
+        date_of_birth?: string | null;
+        parent_full_name?: string;
+        parent_email?: string;
+        parent_password?: string;
+      };
+
+      const fullName = body.full_name?.trim();
+      if (!fullName) {
+        return reply.code(400).send({ error: "STUDENT_NAME_REQUIRED" });
+      }
+
+      const tenantRes = await pool.query<{ name: string; slug: string }>(
+        `SELECT name, slug FROM public.tenants WHERE id = $1::uuid LIMIT 1`,
         [tenantId]
       );
-      return { students: rows };
+      const schoolName = tenantRes.rows[0]?.name ?? "SCH";
+      const schoolSlug = tenantRes.rows[0]?.slug ?? "school";
+
+      const acronym =
+        schoolName
+          .replace(/[^a-zA-Z0-9\s]/g, " ")
+          .trim()
+          .split(/\s+/)
+          .map((w) => w[0] ?? "")
+          .join("")
+          .toUpperCase()
+          .slice(0, 3)
+          .padEnd(3, "X");
+
+      const year = String(body.enrollment_year ?? new Date().getUTCFullYear()).replace(/\D/g, "") || "2027";
+      const random4 = String(crypto.randomInt(1000, 10000));
+      const admissionNo =
+        body.admission_no?.trim().toUpperCase() || `${acronym}/${year}/${random4}`;
+
+      const studentPin = String(crypto.randomInt(1000, 10000));
+      const admissionSlug = admissionNo.toLowerCase().replace(/[^a-z0-9]+/g, ".");
+      const internalLoginId = `stu.${admissionSlug}@${schoolSlug}.portal`;
+      const authPassword = `Pin#${studentPin}-${crypto.randomBytes(6).toString("hex")}`;
+
+      const { data: studentAuth, error: studentAuthErr } =
+        await supabaseAdmin.auth.admin.createUser({
+          email: internalLoginId,
+          password: authPassword,
+          email_confirm: true,
+          user_metadata: {
+            full_name: fullName,
+            role: "STUDENT",
+            admission_no: admissionNo,
+            must_change_pin: true,
+          },
+        });
+
+      if (studentAuthErr || !studentAuth.user) {
+        return reply.code(400).send({
+          error: "STUDENT_AUTH_FAILED",
+          detail: studentAuthErr?.message,
+        });
+      }
+
+      let parentAuthUserId: string | null = null;
+      const parentEmail = body.parent_email?.trim().toLowerCase();
+      const parentName = body.parent_full_name?.trim();
+      const parentPassword =
+        body.parent_password?.trim() || `Par#${crypto.randomBytes(6).toString("hex")}`;
+
+      if (parentEmail && parentName) {
+        const { data: parentAuth, error: parentAuthErr } =
+          await supabaseAdmin.auth.admin.createUser({
+            email: parentEmail,
+            password: parentPassword,
+            email_confirm: true,
+            user_metadata: { full_name: parentName },
+          });
+        if (parentAuthErr || !parentAuth.user) {
+          await supabaseAdmin.auth.admin.deleteUser(studentAuth.user.id).catch(() => {});
+          return reply.code(400).send({
+            error: "PARENT_AUTH_FAILED",
+            detail: parentAuthErr?.message,
+          });
+        }
+        parentAuthUserId = parentAuth.user.id;
+      }
+
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+
+        const studentUserRes = await client.query<{ id: string }>(
+          `INSERT INTO public.users (auth_user_id, tenant_id, full_name, email, role, is_active)
+           VALUES ($1, $2, $3, $4, 'STUDENT', true)
+           RETURNING id`,
+          [studentAuth.user.id, tenantId, fullName, internalLoginId]
+        );
+
+        const studentRes = await client.query(
+          `INSERT INTO public.students
+             (tenant_id, user_id, admission_no, current_class_id, gender, date_of_birth, status)
+           VALUES ($1, $2, $3, $4, $5, $6, 'active')
+           RETURNING *`,
+          [
+            tenantId,
+            studentUserRes.rows[0].id,
+            admissionNo,
+            body.current_class_id ?? null,
+            body.gender ?? null,
+            body.date_of_birth ?? null,
+          ]
+        );
+
+        let parentUserId: string | null = null;
+        if (parentAuthUserId && parentEmail && parentName) {
+          const parentUserRes = await client.query<{ id: string }>(
+            `INSERT INTO public.users (auth_user_id, tenant_id, full_name, email, role, is_active)
+             VALUES ($1, $2, $3, $4, 'PARENT', true)
+             RETURNING id`,
+            [parentAuthUserId, tenantId, parentName, parentEmail]
+          );
+          parentUserId = parentUserRes.rows[0].id;
+        }
+
+        await client.query("COMMIT");
+        return reply.code(201).send({
+          student: studentRes.rows[0],
+          parent_user_id: parentUserId,
+          credentials: {
+            admission_no: admissionNo,
+            student_pin: studentPin,
+            ...(parentUserId && parentEmail
+              ? { parent_email: parentEmail, parent_temp_password: parentPassword }
+              : {}),
+          },
+        });
+      } catch (err) {
+        await client.query("ROLLBACK");
+        await supabaseAdmin.auth.admin.deleteUser(studentAuth.user.id).catch(() => {});
+        if (parentAuthUserId) {
+          await supabaseAdmin.auth.admin.deleteUser(parentAuthUserId).catch(() => {});
+        }
+        const code = getPgCode(err);
+        if (code === "23505") {
+          return reply.code(409).send({ error: "ADMISSION_OR_USER_EXISTS" });
+        }
+        throw err;
+      } finally {
+        client.release();
+      }
     }
   );
 
@@ -317,10 +462,11 @@ export async function registerLmsRoutes(app: FastifyInstance) {
 
         const staffRes = await client.query(
           `INSERT INTO public.staff_profiles
-             (user_id, employee_no, designation, department, is_class_teacher)
-           VALUES ($1, $2, $3, $4, $5)
+             (tenant_id, user_id, employee_no, designation, department, is_class_teacher)
+           VALUES ($1, $2, $3, $4, $5, $6)
            RETURNING *`,
           [
+            tenantId,
             userId,
             employeeNo,
             roleType === "CLASS_TEACHER"
@@ -332,7 +478,6 @@ export async function registerLmsRoutes(app: FastifyInstance) {
             isClassTeacher,
           ]
         );
-
         await client.query("COMMIT");
 
         return reply.code(201).send({

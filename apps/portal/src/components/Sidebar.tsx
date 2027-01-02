@@ -43,7 +43,7 @@ const adminGroups: SidebarGroupConfig[] = [
     title: "Students & Parents",
     icon: GraduationCap,
     items: [
-      { to: "/students", label: "Student Directory" },
+      { to: "/Students", label: "Student Directory" },
       { to: "/enroll", label: "Enroll Student & Parent" },
       { to: "/enrollment", label: "Enrollment & Promotion" },
     ],
